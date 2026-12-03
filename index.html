@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RIGA × Meesho — The Analysis Bible</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=DM+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root{--bg:#17110d;--card:#201712;--card2:#2b1d16;--line:#3b2b20;--grid:#33251c;--ink:#f4ece1;--mute:#b5a28c;--gold:#c9a15a;--yel:#ffd84a;--ad:#ffd84a;--org:#79b4aa;
+--ok:#6cc08b;--ship:#9ad07c;--rts:#c8d36a;--pend:#e9a23b;--hold:#d9772b;--bad:#e2574c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.55 "DM Sans",system-ui,sans-serif;
+background-image:radial-gradient(1200px 600px at 85% -10%,#c9a15a26,transparent 60%),radial-gradient(900px 500px at -10% 30%,#ffd84a10,transparent 60%)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px 80px}
+h1,h2,h3,.uf{font-family:Unbounded,sans-serif;letter-spacing:-.01em;margin:0}
+.serif{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600;color:var(--gold)}
+header{padding:56px 0 26px;position:relative}
+.eyebrow{font:600 12px Unbounded;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+h1{font-size:clamp(34px,6vw,76px);font-weight:800;line-height:1.02;margin:14px 0 10px}
+h1 .shine{background:linear-gradient(100deg,var(--gold) 0%,var(--yel) 30%,#fff6cf 45%,var(--yel) 60%,var(--gold) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:-250% 0}}
+.sub{font-size:clamp(20px,2.4vw,28px);margin:0;color:var(--ink);opacity:.92}
+.meta{color:var(--mute);margin-top:14px;font-size:14px}
+.ring{position:absolute;right:0;top:40px;width:180px;height:180px;border-radius:50%;border:2px solid #c9a15a55;box-shadow:inset 0 0 0 14px #c9a15a12;animation:spin 30s linear infinite}
+.ring::after{content:"";position:absolute;width:16px;height:16px;background:var(--yel);border-radius:50%;top:-8px;left:50%;box-shadow:0 0 24px var(--yel)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:800px){.ring{display:none}}
+
+.bar{position:sticky;top:0;z-index:20;background:#17110de6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:0 -22px 26px;padding:12px 22px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+.fg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fg>span{font:600 10.5px Unbounded;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-right:4px}
+.chip{font:700 13px "DM Sans";min-height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:.2s}
+.chip:hover{border-color:var(--gold)}
+.chip.on{background:var(--yel);color:#2b1d16;border-color:var(--yel)}
+.chip:focus-visible,select:focus-visible,.upl:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+select{font:700 13px "DM Sans";min-height:34px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.upl{margin-left:auto;font:700 13px "DM Sans";min-height:34px;padding:7px 14px;border-radius:99px;border:1px dashed var(--gold);color:var(--gold);cursor:pointer}
+.upl input{display:none}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0 auto auto 0;height:3px;width:100%;background:linear-gradient(90deg,var(--gold),var(--yel));transform:scaleX(0);transform-origin:left;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.kpi.in::before{transform:scaleX(1)}
+.kpi .l{font:600 10.5px Unbounded;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.kpi .v{font:800 clamp(24px,2.6vw,34px) Unbounded;margin:8px 0 2px;color:var(--ink)}
+.kpi .n{font-size:13px;color:var(--mute)}
+
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;min-width:0}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media (max-width:980px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+.card h2{font-size:17px;font-weight:600}
+.card .q{color:var(--mute);margin:4px 0 14px;font-size:14px}
+.sec{margin:46px 0 16px;display:flex;align-items:baseline;gap:14px}
+.sec .num{font:800 13px Unbounded;color:#2b1d16;background:var(--gold);border-radius:99px;padding:5px 11px}
+.sec h3{font-size:clamp(20px,2.4vw,28px);font-weight:800}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+svg{display:block;overflow:visible}
+svg text{fill:var(--mute);font:500 12px "DM Sans"}
+svg .val{fill:var(--ink);font-weight:700}
+svg .lab{fill:var(--ink)}
+.axis line,.axis path{stroke:var(--grid)}
+.gridl line{stroke:var(--grid);stroke-dasharray:2 4}
+.gridl path{display:none}
+
+.tip{position:fixed;pointer-events:none;z-index:50;background:#2b1d16;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);box-shadow:0 14px 40px #0008;opacity:0;transition:opacity .15s;max-width:260px}
+.tip b{font-family:Unbounded;font-size:12px;font-weight:600;color:var(--yel);display:block;margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:16px;color:var(--mute)}.tip .r span:last-child{color:var(--ink);font-weight:700}
+
+.maprow{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;align-items:start}
+@media (max-width:820px){.maprow{grid-template-columns:1fr}}
+.tile{cursor:pointer}
+.tile rect{transition:stroke .2s}
+.tile:hover rect{stroke:var(--yel);stroke-width:2.5}
+.ramp{height:10px;border-radius:99px;background:linear-gradient(90deg,#2e221a,#7a5a33,#c9a15a,#ffd84a);margin:8px 0 4px}
+.rampl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.insc{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:18px;padding:18px}
+.insc .t{font:600 14px Unbounded;margin-bottom:8px;color:var(--yel)}
+.insc p{margin:0;color:var(--ink)}
+.insc .do{margin-top:10px;color:var(--mute);font-size:14px}
+.insc .do b{color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 10.5px Unbounded;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--grid)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font:600 14px Unbounded;color:var(--gold);padding:6px 0}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 24px;font-size:14px;color:var(--mute)}
+.gloss b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="tip" id="tip" role="status"></div>
+<div class="wrap">
+<header>
+  <div class="ring" aria-hidden="true"></div>
+  <div class="eyebrow">RIGA · Meesho · Sales Intelligence</div>
+  <h1>The Meesho <span class="shine">Bible</span></h1>
+  <p class="sub">Every order, every state, every SKU — <span class="serif">read like scripture.</span></p>
+  <div class="meta" id="period"></div>
+</header>
+
+<nav class="bar" aria-label="Filters">
+  <div class="fg" id="fDate"><span>Day</span></div>
+  <div class="fg" id="fSrc"><span>Source</span></div>
+  <div class="fg" id="fStat"><span>Orders</span></div>
+  <div class="fg"><span>SKU</span><select id="fSku" aria-label="SKU"></select></div>
+  <div class="fg" id="fMetric"><span>Measure</span></div>
+  <label class="upl" title="Upload a newer Meesho orders CSV">⬆ Load new Meesho CSV<input type="file" id="file" accept=".csv"></label>
+</nav>
+
+<section class="kpis" id="kpis" aria-label="Headline numbers"></section>
+
+<div class="sec reveal"><span class="num">01</span><h3>Where India buys <span class="serif">RIGA</span></h3></div>
+<div class="grid">
+  <div class="card c12 reveal">
+    <div class="maprow">
+      <div>
+        <h2>State heatmap</h2>
+        <p class="q">Each tile is a state, placed roughly where it sits on the map. Brighter gold = more sales. Click a tile to see that state's SKUs.</p>
+        <div id="map"></div>
+        <div style="max-width:320px"><div class="ramp"></div><div class="rampl"><span>0</span><span id="rampMax"></span></div></div>
+      </div>
+      <div>
+        <h2>By region</h2>
+        <p class="q">States grouped into six zones.</p>
+        <div id="region"></div>
+        <h2 style="margin-top:22px" id="stTitle">Top states</h2>
+        <p class="q" id="stSub">Ranked by the chosen measure.</p>
+        <div id="states"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sec reveal"><span class="num">02</span><h3>The daily <span class="serif">pulse</span></h3></div>
+<div class="grid">
+  <div class="card c7 reveal">
+    <h2>Sales by day</h2>
+    <p class="q">Split into orders that came from ads and orders that came on their own (organic).</p>
+    <div class="legend"><span><i style="background:var(--ad)"></i>Ad orders</span><span><i style="background:var(--org)"></i>Organic orders</span></div>
+    <div id="daily"></div>
+  </div>
+  <div class="card c5 reveal">
+    <h2>Ads vs organic</h2>
+    <p class="q">How much of the business depends on paid ads.</p>
+    <div id="donut"></div>
+  </div>
+</div>
+
+<div class="sec reveal"><span class="num">03</span><h3>Order <span class="serif">journey</span></h3></div>
+<div class="grid">
+  <div class="card c12 reveal">
+    <h2>Where every order stands now</h2>
+    <p class="q">Shipped and delivered are safe. Pending is still being packed. Cancelled is lost money.</p>
+    <div class="legend" id="statLegend"></div>
+    <div id="status"></div>
+  </div>
+</div>
+
+<div class="sec reveal"><span class="num">04</span><h3>The <span class="serif">product</span> story</h3></div>
+<div class="grid">
+  <div class="card c7 reveal">
+    <h2>SKU leaderboard</h2>
+    <p class="q">Which products bring the sales. The share column shows each SKU's slice of the total.</p>
+    <div id="sku"></div>
+  </div>
+  <div class="card c5 reveal">
+    <h2>Cancellation rate by SKU</h2>
+    <p class="q">Share of each SKU's orders that got cancelled. Bigger dot = more orders (more reliable). The dashed line is the overall average.</p>
+    <div id="cancel"></div>
+  </div>
+  <div class="card c6 reveal">
+    <h2>Price vs demand</h2>
+    <p class="q">Each bubble is a SKU. Left-right = price. Up-down = orders. Bubble size = total value.</p>
+    <div id="price"></div>
+  </div>
+  <div class="card c6 reveal">
+    <h2>Ad dependence per SKU</h2>
+    <p class="q">For each SKU, the share of orders that needed an ad.</p>
+    <div class="legend"><span><i style="background:var(--ad)"></i>Ad</span><span><i style="background:var(--org)"></i>Organic</span></div>
+    <div id="adsku"></div>
+  </div>
+  <div class="card c12 reveal">
+    <h2>State × SKU heat grid</h2>
+    <p class="q">Which product sells where. Top 12 states down the side, SKUs across the top.</p>
+    <div id="matrix" style="overflow-x:auto"></div>
+  </div>
+</div>
+
+<div class="sec reveal"><span class="num">05</span><h3>What the data <span class="serif">is telling us</span></h3></div>
+<div class="ins reveal" id="insights"></div>
+
+<div class="sec reveal"><span class="num">06</span><h3>The <span class="serif">ledger</span></h3></div>
+<div class="grid">
+  <div class="card c12 reveal">
+    <details open><summary>SKU table</summary><div id="tblSku" style="overflow-x:auto"></div></details>
+    <details><summary>State table</summary><div id="tblState" style="overflow-x:auto"></div></details>
+  </div>
+  <div class="card c12 reveal">
+    <h2>Words used here</h2>
+    <div class="gloss" style="margin-top:12px">
+      <div><b>Value (₹)</b>: the supplier price in the Meesho file (includes GST and Meesho commission), times quantity.</div>
+      <div><b>Live orders</b>: every order except cancelled ones.</div>
+      <div><b>Ad order</b>: Meesho tagged the order as coming from an ad. Everything else is <b>organic</b>.</div>
+      <div><b>AOV</b>: average order value, which is total value ÷ number of orders.</div>
+      <div><b>Cancel rate</b>: cancelled orders ÷ all orders.</div>
+      <div><b>SKU</b>: one product code, such as RE22-G.</div>
+    </div>
+  </div>
+</div>
+
+<footer>RIGA × Meesho · Analysis Bible · Load a fresh Meesho orders CSV with the button at the top and every chart updates.<br>The file stays in your browser and is never uploaded.</footer>
+</div>
+
+<script>
+const DEFAULT_ROWS = [["2026-12-01","Ad","SHIPPED","Nagaland","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Haryana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Delhi","RE22-G",89,1],["2026-12-01","Organic","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE77-G",265,1],["2026-12-01","Ad","CANCELLED","Kerala","RB17-G",160,1],["2026-12-01","Organic","SHIPPED","Telangana","RE15-G",80,1],["2026-12-01","Ad","SHIPPED","Puducherry","RE77-G",265,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE78-G",365,1],["2026-12-01","Organic","SHIPPED","Andhra Pradesh","RP24-G",100,1],["2026-12-01","Ad","SHIPPED","Dadra \u0026 Nagar Haveli \u0026 Daman \u0026 Diu","RE80-G",265,1],["2026-12-01","Ad","SHIPPED","Odisha","RE78-G",365,1],["2026-12-01","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Karnataka","RB17-G",160,1],["2026-12-01","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Uttar Pradesh","RB17-G",160,1],["2026-12-01","Ad","SHIPPED","Andhra Pradesh","RE22-G",90,1],["2026-12-01","Organic","SHIPPED","Telangana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Andhra Pradesh","RE22-G",89,1],["2026-12-01","Organic","SHIPPED","Tamil Nadu","RE15-G",80,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Madhya Pradesh","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Delhi","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Kerala","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Telangana","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","DELIVERED","West Bengal","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Rajasthan","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Organic","SHIPPED","Telangana","RE80-G",265,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE80-G",265,1],["2026-12-02","Organic","CANCELLED","Kerala","RB19-G",123,1],["2026-12-02","Ad","SHIPPED","Madhya Pradesh","RB16-G",200,1],["2026-12-02","Ad","CANCELLED","Tamil Nadu","RE22-G",90,1],["2026-12-02","Ad","CANCELLED","Uttar Pradesh","RB16-G",200,1],["2026-12-02","Ad","READY_TO_SHIP","Karnataka","RE22-G",90,1],["2026-12-02","Organic","CANCELLED","Gujarat","RB09-G",100,1],["2026-12-02","Ad","SHIPPED","Chhattisgarh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Gujarat","RE22-G",89,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","READY_TO_SHIP","Gujarat","RE78-G",365,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Uttarakhand","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB21-G",163,1],["2026-12-02","Ad","CANCELLED","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","CANCELLED","Assam","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Assam","RP24-G",100,1],["2026-12-02","Ad","SHIPPED","Kerala","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RB09-G",100,1],["2026-12-02","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RP24-G",100,1],["2026-12-02","Ad","SHIPPED","Chandigarh","RB21-G",163,1],["2026-12-02","Ad","CANCELLED","Chandigarh","RB21-G",163,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RE15-G",80,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Organic","SHIPPED","Madhya Pradesh","RB16-G",200,1],["2026-12-02","Organic","SHIPPED","Maharashtra","RE15-G",80,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Organic","PENDING","Tamil Nadu","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","HOLD","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Mizoram","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Maharashtra","RE22-G",89,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-03","Ad","CANCELLED","Rajasthan","RB21-G",163,1],["2026-12-03","Ad","SHIPPED","Kerala","RB09-G",100,1],["2026-12-03","Ad","SHIPPED","West Bengal","RE15-G",80,1],["2026-12-03","Ad","SHIPPED","Karnataka","RE22-G",110,1],["2026-12-03","Organic","SHIPPED","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RB09-G",99,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RB19-G",123,1],["2026-12-03","Ad","PENDING","Assam","RE15-G",80,1],["2026-12-03","Ad","PENDING","West Bengal","RB16-G",200,1],["2026-12-03","Ad","PENDING","Karnataka","RB17-G",160,1],["2026-12-03","Ad","CANCELLED","Rajasthan","RE15-G",80,1],["2026-12-03","Organic","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","PENDING","Tamil Nadu","RE22-G",110,1],["2026-12-03","Ad","PENDING","Karnataka","RE22-G",110,1],["2026-12-03","Ad","PENDING","Delhi","RE22-G",110,1],["2026-12-03","Ad","PENDING","Tamil Nadu","RE77-G",265,1],["2026-12-03","Ad","PENDING","Telangana","RE22-G",110,1],["2026-12-03","Ad","CANCELLED","Gujarat","RE15-G",80,1],["2026-12-03","Ad","PENDING","Odisha","RE15-G",80,1],["2026-12-03","Ad","PENDING","Kerala","RE22-G",110,1],["2026-12-03","Ad","PENDING","West Bengal","RB09-G",100,1],["2026-12-03","Ad","PENDING","Andhra Pradesh","RE22-G",110,1],["2026-12-03","Ad","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Organic","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Organic","PENDING","Kerala","RE22-G",110,1],["2026-12-03","Ad","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","PENDING","Madhya Pradesh","RE22-G",110,1],["2026-12-03","Ad","PENDING","Karnataka","RE22-G",110,1],["2026-12-03","Ad","PENDING","Telangana","RE22-G",110,1],["2026-12-03","Organic","PENDING","Kerala","RB19-G",123,1]];
+const DEFAULT_LABEL = "Meesho orders export · 1–3 Dec 2026";
+
+const NAMES = {"RE22-G":"CZ Stud Earrings","RE15-G":"Enamel Pearl Earrings","RB16-G":"Multistrand Bracelet","RB17-G":"Chain-Link Bracelet","RB09-G":"Chain CZ Bracelet","RB21-G":"Chain Bracelet ₹163","RB19-G":"Chain Bracelet ₹123","RE77-G":"Heart Drop Earrings","RP24-G":"Classic CZ Pendant","RE80-G":"CZ Cluster Drops","RE78-G":"Sui-dhaga Earrings"};
+// [code, name, col, row, region]
+const STATES = [
+["JK","Jammu & Kashmir",3,0,"North"],["LA","Ladakh",4,0,"North"],
+["CH","Chandigarh",1,1,"North"],["PB","Punjab",2,1,"North"],["HP","Himachal Pradesh",3,1,"North"],["UK","Uttarakhand",4,1,"North"],
+["RJ","Rajasthan",1,2,"North"],["HR","Haryana",2,2,"North"],["DL","Delhi",3,2,"North"],["UP","Uttar Pradesh",4,2,"North"],["BR","Bihar",5,2,"East"],["SK","Sikkim",6,2,"North-East"],["AR","Arunachal Pradesh",8,2,"North-East"],
+["GJ","Gujarat",1,3,"West"],["MP","Madhya Pradesh",2,3,"Central"],["CG","Chhattisgarh",3,3,"Central"],["JH","Jharkhand",4,3,"East"],["WB","West Bengal",5,3,"East"],["ML","Meghalaya",6,3,"North-East"],["AS","Assam",7,3,"North-East"],["NL","Nagaland",8,3,"North-East"],
+["DN","Dadra & Nagar Haveli & Daman & Diu",1,4,"West"],["MH","Maharashtra",2,4,"West"],["TS","Telangana",3,4,"South"],["OD","Odisha",4,4,"East"],["TR","Tripura",6,4,"North-East"],["MZ","Mizoram",7,4,"North-East"],["MN","Manipur",8,4,"North-East"],
+["GA","Goa",1,5,"West"],["KA","Karnataka",2,5,"South"],["AP","Andhra Pradesh",3,5,"South"],
+["KL","Kerala",2,6,"South"],["TN","Tamil Nadu",3,6,"South"],["PY","Puducherry",4,6,"South"],
+["LD","Lakshadweep",1,7,"South"],["AN","Andaman & Nicobar",5,7,"South"]];
+const norm = s => (s||"").toLowerCase().replace(/\band\b/g,"&").replace(/[^a-z&]/g,"");
+const STATE_BY = {}; STATES.forEach(s=>STATE_BY[norm(s[1])]=s);
+Object.assign(STATE_BY,{[norm("Orissa")]:STATE_BY[norm("Odisha")],[norm("Pondicherry")]:STATE_BY[norm("Puducherry")],[norm("NCT of Delhi")]:STATE_BY[norm("Delhi")],[norm("Uttaranchal")]:STATE_BY[norm("Uttarakhand")],[norm("Andaman & Nicobar Islands")]:STATE_BY[norm("Andaman & Nicobar")],[norm("Dadra & Nagar Haveli")]:STATE_BY[norm("Dadra & Nagar Haveli & Daman & Diu")],[norm("Daman & Diu")]:STATE_BY[norm("Dadra & Nagar Haveli & Daman & Diu")]});
+const REGIONS = ["South","West","North","East","Central","North-East"];
+const STATUS = [["DELIVERED","Delivered","var(--ok)"],["SHIPPED","Shipped","var(--ship)"],["READY_TO_SHIP","Ready to ship","var(--rts)"],["PENDING","Pending","var(--pend)"],["HOLD","On hold","var(--hold)"],["CANCELLED","Cancelled","var(--bad)"]];
+const STC = Object.fromEntries(STATUS.map(s=>[s[0],s]));
+
+let ALL = [], LABEL = "";
+const F = {date:"all",src:"all",stat:"all",sku:"all",metric:"orders"};
+const inr = v => "₹" + Math.round(v).toLocaleString("en-IN");
+const pct = v => (isFinite(v)?Math.round(v*100):0) + "%";
+const nm = s => NAMES[s] || s;
+const fmtD = d => { const x=new Date(d+"T00:00:00"); return isNaN(x)?d:x.toLocaleDateString("en-IN",{day:"numeric",month:"short"}); };
+
+function load(rows,label){
+  ALL = rows.map(r=>{ const st = STATE_BY[norm(r[3])]; return {date:r[0],src:r[1],stat:(r[2]||"").toUpperCase(),state:st?st[1]:(r[3]||"Unknown"),code:st?st[0]:null,region:st?st[4]:"Other",sku:r[4],price:+r[5]||0,qty:+r[6]||1,val:(+r[5]||0)*(+r[6]||1)}; });
+  LABEL = label;
+  const dates=[...new Set(ALL.map(r=>r.date))].sort();
+  document.getElementById("period").innerHTML = `${label} &nbsp;·&nbsp; ${ALL.length} orders &nbsp;·&nbsp; ${dates.length} day${dates.length>1?"s":""}`;
+  buildFilters(dates); render();
+}
+
+function chips(id,opts,key){
+  const el=document.getElementById(id); el.querySelectorAll("button").forEach(b=>b.remove());
+  opts.forEach(([v,l])=>{const b=document.createElement("button");b.className="chip"+(F[key]===v?" on":"");b.textContent=l;b.setAttribute("aria-pressed",F[key]===v);
+    b.onclick=()=>{F[key]=v;el.querySelectorAll("button").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});b.classList.add("on");b.setAttribute("aria-pressed","true");render();};el.appendChild(b);});
+}
+function buildFilters(dates){
+  F.date="all";F.sku="all";
+  chips("fDate",[["all","All"],...dates.map(d=>[d,fmtD(d)])],"date");
+  chips("fSrc",[["all","All"],["Ad","Ads"],["Organic","Organic"]],"src");
+  chips("fStat",[["all","All"],["live","Live only"]],"stat");
+  chips("fMetric",[["orders","Orders"],["val","₹ Value"]],"metric");
+  const s=document.getElementById("fSku"); const skus=d3.rollups(ALL,v=>v.length,d=>d.sku).sort((a,b)=>b[1]-a[1]);
+  s.innerHTML=`<option value="all">All SKUs</option>`+skus.map(([k])=>`<option value="${k}">${k} · ${nm(k)}</option>`).join("");
+  s.onchange=()=>{F.sku=s.value;render();};
+}
+const rowsF = (ign={}) => ALL.filter(r=>(ign.date||F.date==="all"||r.date===F.date)&&(ign.src||F.src==="all"||r.src===F.src)&&(ign.stat||F.stat==="all"||r.stat!=="CANCELLED")&&(ign.sku||F.sku==="all"||r.sku===F.sku));
+const M = v => F.metric==="orders" ? d3.sum(v,r=>r.qty) : d3.sum(v,r=>r.val);
+const fmtM = v => F.metric==="orders" ? Math.round(v).toLocaleString("en-IN") : inr(v);
+const mLabel = () => F.metric==="orders" ? "Orders" : "Value";
+
+/* tooltip */
+const tip=document.getElementById("tip");
+function showTip(e,title,rows){tip.innerHTML=`<b>${title}</b>`+rows.map(([a,b])=>`<div class="r"><span>${a}</span><span>${b}</span></div>`).join("");tip.style.opacity=1;moveTip(e);}
+function moveTip(e){const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+16,y=e.clientY+16;if(x+w>innerWidth-8)x=e.clientX-w-16;if(y+h>innerHeight-8)y=e.clientY-h-16;tip.style.left=x+"px";tip.style.top=y+"px";}
+const hideTip=()=>tip.style.opacity=0;
+const T = () => d3.transition().duration(900).ease(d3.easeCubicOut);
+const W = id => document.getElementById(id).clientWidth || 600;
+
+/* KPIs */
+function kpis(rows){
+  const orders=d3.sum(rows,r=>r.qty), val=d3.sum(rows,r=>r.val), canc=rows.filter(r=>r.stat==="CANCELLED"), live=rows.filter(r=>r.stat!=="CANCELLED");
+  const ad=rows.filter(r=>r.src==="Ad").length, states=new Set(rows.map(r=>r.state)).size;
+  const data=[["Orders",orders,v=>Math.round(v).toLocaleString("en-IN"),`${live.length} still live`],
+    ["Gross value",val,inr,`all orders, before cancellations`],
+    ["Live value",d3.sum(live,r=>r.val),inr,`after removing cancellations`],
+    ["Avg order value",orders?val/orders:0,inr,`value ÷ orders`],
+    ["Cancel rate",rows.length?canc.length/rows.length:0,pct,`${canc.length} cancelled`],
+    ["From ads",rows.length?ad/rows.length:0,pct,`${ad} ad · ${rows.length-ad} organic`],
+    ["States reached",states,v=>Math.round(v),`out of 36 states & UTs`]];
+  const el=d3.select("#kpis").selectAll(".kpi").data(data).join(enter=>{const k=enter.append("div").attr("class","kpi");k.append("div").attr("class","l");k.append("div").attr("class","v").property("_v",0);k.append("div").attr("class","n");return k;});
+  el.select(".l").text(d=>d[0]); el.select(".n").text(d=>d[3]);
+  el.select(".v").transition().duration(1400).ease(d3.easeCubicOut).tween("t",function(d){const i=d3.interpolate(this._v||0,d[1]);this._v=d[1];return t=>this.textContent=d[2](i(t));});
+  requestAnimationFrame(()=>el.classed("in",true));
+}
+
+/* tile map */
+const seq = d3.interpolateRgbBasis(["#2e221a","#7a5a33","#c9a15a","#ffd84a"]);
+let selState=null;
+function map(rows){
+  const w=Math.min(W("map"),620), cols=9, gap=6, s=Math.floor((w-gap*(cols-1))/cols), h=8*(s+gap);
+  const by=d3.rollup(rows,M,r=>r.code), max=d3.max([...by.values()])||1;
+  document.getElementById("rampMax").textContent=fmtM(max);
+  const svg=d3.select("#map").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h).attr("role","img").attr("aria-label","India state tile heatmap");
+  const g=svg.selectAll("g.tile").data(STATES,d=>d[0]).join(enter=>{const g=enter.append("g").attr("class","tile").attr("tabindex",0);
+    g.append("rect").attr("rx",8).attr("width",0).attr("height",0);g.append("text").attr("class","c").attr("text-anchor","middle");g.append("text").attr("class","v").attr("text-anchor","middle");return g;});
+  g.attr("transform",d=>`translate(${d[2]*(s+gap)},${d[3]*(s+gap)})`);
+  g.select("rect").attr("x",s/2).attr("y",s/2).attr("width",0).attr("height",0)
+    .attr("stroke",d=>d[1]===selState?"var(--yel)":"var(--line)").attr("stroke-width",d=>d[1]===selState?3:1)
+    .transition().delay(d=>(d[2]+d[3])*45).duration(700).ease(d3.easeBackOut.overshoot(1.4))
+    .attr("x",0).attr("y",0).attr("width",s).attr("height",s).attr("fill",d=>by.get(d[0])?seq(Math.sqrt(by.get(d[0])/max)):"#1d1510");
+  g.select("text.c").attr("x",s/2).attr("y",s/2-(s>48?4:0)).attr("dy",".35em").text(d=>d[0]).style("font",`700 ${Math.max(9,s*.2)}px Unbounded`)
+    .style("fill",d=>{const v=by.get(d[0])||0;return v/max>.45?"#2b1d16":v?"#f4ece1":"#5b4636";});
+  g.select("text.v").attr("x",s/2).attr("y",s/2+s*.24).text(d=>s>48&&by.get(d[0])?fmtM(by.get(d[0])):"").style("font",`700 ${Math.max(9,s*.16)}px "DM Sans"`)
+    .style("fill",d=>(by.get(d[0])||0)/max>.45?"#2b1d16":"#f4ece1");
+  const total=d3.sum([...by.values()]);
+  g.on("mousemove",(e,d)=>{const v=by.get(d[0])||0;const rs=rows.filter(r=>r.code===d[0]);const top=d3.rollups(rs,v=>v.length,r=>r.sku).sort((a,b)=>b[1]-a[1])[0];
+      showTip(e,d[1],[[mLabel(),fmtM(v)],["Share",pct(total?v/total:0)],["Region",d[4]],["Top SKU",top?`${top[0]} (${top[1]})`:"—"]]);})
+   .on("mouseleave",hideTip)
+   .on("click keydown",(e,d)=>{if(e.type==="keydown"&&e.key!=="Enter")return;selState=selState===d[1]?null:d[1];render();});
+}
+function hbars(id,data,opt={}){
+  const w=W(id), lw=opt.lw||130, rh=opt.rh||30, h=data.length*rh, x=d3.scaleLinear([0,d3.max(data,d=>d.v)||1],[0,w-lw-90]);
+  const svg=d3.select("#"+id).selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  const g=svg.selectAll("g.r").data(data,d=>d.k).join(enter=>{const g=enter.append("g").attr("class","r").attr("transform",(d,i)=>`translate(0,${i*rh})`);
+    g.append("text").attr("class","lab").attr("y",rh/2).attr("dy",".35em");g.append("rect").attr("x",lw).attr("y",rh*0.2).attr("height",rh*0.6).attr("rx",4).attr("width",0);g.append("text").attr("class","val").attr("y",rh/2).attr("dy",".35em").attr("x",lw);
+    g.append("rect").attr("class","hit").attr("width",w).attr("height",rh).attr("fill","transparent");return g;});
+  g.transition(T()).attr("transform",(d,i)=>`translate(0,${i*rh})`);
+  g.select("text.lab").text(d=>d.label||d.k);
+  g.select("rect:not(.hit)").attr("fill",d=>d.color||"var(--gold)").transition(T()).attr("width",d=>Math.max(2,x(d.v)));
+  g.select("text.val").transition(T()).attr("x",d=>lw+Math.max(2,x(d.v))+8).tween("t",function(d){const i=d3.interpolate(this._v||0,d.v);this._v=d.v;return t=>this.textContent=(opt.fmt||fmtM)(i(t))+(d.extra||"");});
+  g.select("rect.hit").attr("width",w).on("mousemove",(e,d)=>opt.tip&&showTip(e,d.label||d.k,opt.tip(d))).on("mouseleave",hideTip).style("cursor",opt.click?"pointer":"default").on("click",(e,d)=>opt.click&&opt.click(d));
+}
+function regions(rows){
+  const by=d3.rollup(rows,M,r=>r.region), tot=d3.sum([...by.values()]);
+  const data=REGIONS.concat(by.has("Other")?["Other"]:[]).map(k=>({k,v:by.get(k)||0,extra:"  ·  "+pct(tot?(by.get(k)||0)/tot:0)})).sort((a,b)=>b.v-a.v);
+  hbars("region",data,{lw:100,tip:d=>[[mLabel(),fmtM(d.v)],["Share",pct(tot?d.v/tot:0)],["States",[...new Set(rows.filter(r=>r.region===d.k).map(r=>r.state))].join(", ")||"—"]]});
+}
+function states(rows){
+  if(selState){
+    const rs=rows.filter(r=>r.state===selState);
+    document.getElementById("stTitle").textContent=selState; document.getElementById("stSub").textContent="SKUs sold here. Click the tile again to go back.";
+    hbars("states",d3.rollups(rs,M,r=>r.sku).map(([k,v])=>({k,v,label:k})).sort((a,b)=>b.v-a.v),{lw:90,tip:d=>[["Product",nm(d.k)],[mLabel(),fmtM(d.v)]]});
+    return;
+  }
+  document.getElementById("stTitle").textContent="Top 10 states"; document.getElementById("stSub").textContent="Ranked by the chosen measure. Click a bar to see that state's SKUs.";
+  const data=d3.rollups(rows,M,r=>r.state).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v).slice(0,10);
+  hbars("states",data,{lw:130,click:d=>{selState=d.k;render();},tip:d=>{const rs=rows.filter(r=>r.state===d.k);return[[mLabel(),fmtM(d.v)],["Cancelled",rs.filter(r=>r.stat==="CANCELLED").length],["Ad orders",pct(rs.filter(r=>r.src==="Ad").length/rs.length)]]}});
+}
+
+/* daily stacked */
+function daily(rows){
+  const w=W("daily"), h=280, m={t:24,r:10,b:34,l:56};
+  const dates=[...new Set(ALL.map(r=>r.date))].sort().filter(d=>F.date==="all"||d===F.date);
+  const data=dates.map(d=>{const rs=rows.filter(r=>r.date===d);return{d,Ad:M(rs.filter(r=>r.src==="Ad")),Organic:M(rs.filter(r=>r.src==="Organic"))};});
+  const x=d3.scaleBand(dates,[m.l,w-m.r]).padding(.38), y=d3.scaleLinear([0,(d3.max(data,d=>d.Ad+d.Organic)||1)*1.12],[h-m.b,m.t]).nice();
+  const svg=d3.select("#daily").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  svg.selectAll("g.gridl").data([0]).join("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).transition(T()).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(v=>F.metric==="orders"?v:"₹"+d3.format("~s")(v))).call(g=>g.selectAll("text").attr("x",-8));
+  svg.selectAll("g.ax").data([0]).join("g").attr("class","axis ax").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).tickFormat(fmtD).tickSize(0)).call(g=>g.select("path").remove()).selectAll("text").attr("dy","1.2em").style("font-weight",700);
+  const st=d3.stack().keys(["Ad","Organic"])(data);
+  const layer=svg.selectAll("g.layer").data(st,d=>d.key).join("g").attr("class","layer").attr("fill",d=>d.key==="Ad"?"var(--ad)":"var(--org)");
+  layer.selectAll("rect").data(d=>d.map(v=>Object.assign(v,{key:d.key})),d=>d.data.d).join(e=>e.append("rect").attr("rx",4).attr("y",h-m.b).attr("height",0))
+    .attr("x",d=>x(d.data.d)).attr("width",x.bandwidth()).attr("stroke","var(--card)").attr("stroke-width",2)
+    .on("mousemove",(e,d)=>showTip(e,fmtD(d.data.d),[["Ad",fmtM(d.data.Ad)],["Organic",fmtM(d.data.Organic)],["Total",fmtM(d.data.Ad+d.data.Organic)]])).on("mouseleave",hideTip)
+    .transition(T()).delay((d,i)=>i*120).attr("y",d=>y(d[1])).attr("height",d=>Math.max(0,y(d[0])-y(d[1])));
+  svg.selectAll("text.tot").data(data,d=>d.d).join("text").attr("class","tot val").attr("text-anchor","middle").attr("x",d=>x(d.d)+x.bandwidth()/2).attr("y",h-m.b)
+    .transition(T()).delay((d,i)=>i*120+300).attr("y",d=>y(d.Ad+d.Organic)-8).tween("t",function(d){const i=d3.interpolate(this._v||0,d.Ad+d.Organic);this._v=d.Ad+d.Organic;return t=>this.textContent=fmtM(i(t));});
+}
+function donut(rows){
+  const w=W("donut"), h=280, r=Math.min(w,h)/2-10;
+  const data=[{k:"Ad",v:M(rows.filter(r=>r.src==="Ad")),c:"var(--ad)"},{k:"Organic",v:M(rows.filter(r=>r.src==="Organic")),c:"var(--org)"}], tot=d3.sum(data,d=>d.v);
+  const svg=d3.select("#donut").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  const g=svg.selectAll("g.d").data([0]).join("g").attr("class","d").attr("transform",`translate(${w/2},${h/2})`);
+  const arc=d3.arc().innerRadius(r*.68).outerRadius(r).cornerRadius(6).padAngle(.02), pie=d3.pie().value(d=>d.v).sort(null);
+  g.selectAll("path").data(pie(data),d=>d.data.k).join(e=>e.append("path").each(function(){this._c={startAngle:0,endAngle:0};}))
+    .attr("fill",d=>d.data.c).attr("stroke","var(--card)").attr("stroke-width",2)
+    .on("mousemove",(e,d)=>showTip(e,d.data.k,[[mLabel(),fmtM(d.data.v)],["Share",pct(tot?d.data.v/tot:0)]])).on("mouseleave",hideTip)
+    .transition().duration(1200).ease(d3.easeCubicOut).attrTween("d",function(d){const i=d3.interpolate(this._c,d);this._c=i(1);return t=>arc(i(t));});
+  const ad=tot?data[0].v/tot:0;
+  g.selectAll("text.big").data([0]).join("text").attr("class","big").attr("text-anchor","middle").attr("dy","-.05em").style("font",`800 ${r*.36}px Unbounded`).style("fill","var(--ink)").text(pct(ad));
+  g.selectAll("text.sm").data([0]).join("text").attr("class","sm").attr("text-anchor","middle").attr("dy","1.6em").style("font","600 13px DM Sans").text("from ads");
+}
+
+/* status */
+function status(rows){
+  const w=W("status"), h=74, by=d3.rollup(rows,v=>v.length,r=>r.stat), tot=rows.length||1;
+  const keys=STATUS.map(s=>s[0]).concat([...by.keys()].filter(k=>!STC[k]));
+  let acc=0; const data=keys.filter(k=>by.get(k)).map(k=>{const v=by.get(k);const d={k,v,x0:acc/tot,x1:(acc+v)/tot,c:STC[k]?STC[k][2]:"#8a7a6a",l:STC[k]?STC[k][1]:k};acc+=v;return d;});
+  document.getElementById("statLegend").innerHTML=data.map(d=>`<span><i style="background:${d.c}"></i>${d.l} · <b style="color:var(--ink)">${d.v}</b> (${pct(d.v/tot)})</span>`).join("");
+  const x=d3.scaleLinear([0,1],[0,w]);
+  const svg=d3.select("#status").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  svg.selectAll("rect").data(data,d=>d.k).join(e=>e.append("rect").attr("y",6).attr("height",44).attr("rx",6).attr("x",0).attr("width",0))
+    .attr("fill",d=>d.c).attr("stroke","var(--card)").attr("stroke-width",2)
+    .on("mousemove",(e,d)=>showTip(e,d.l,[["Orders",d.v],["Share",pct(d.v/tot)],["Value",inr(d3.sum(rows.filter(r=>r.stat===d.k),r=>r.val))]])).on("mouseleave",hideTip)
+    .transition().duration(1100).delay((d,i)=>i*90).ease(d3.easeCubicOut).attr("x",d=>x(d.x0)).attr("width",d=>Math.max(0,x(d.x1)-x(d.x0)));
+  svg.selectAll("text").data(data.filter(d=>x(d.x1)-x(d.x0)>46),d=>d.k).join("text").attr("y",28).attr("dy",".35em").attr("text-anchor","middle").style("fill","#2b1d16").style("font","700 13px Unbounded")
+    .attr("x",d=>x((d.x0+d.x1)/2)).text(d=>pct(d.v/tot));
+}
+
+/* SKU */
+function sku(rows){
+  const by=d3.rollups(rows,M,r=>r.sku).sort((a,b)=>b[1]-a[1]), tot=d3.sum(by,d=>d[1]);
+  hbars("sku",by.map(([k,v])=>({k,v,label:`${k} · ${nm(k)}`,extra:"  ·  "+pct(tot?v/tot:0),color:k==="RE22-G"?"var(--yel)":"var(--gold)"})),{lw:Math.min(230,W("sku")*.42),rh:32,
+    tip:d=>{const rs=rows.filter(r=>r.sku===d.k);return[["Orders",rs.length],["Value",inr(d3.sum(rs,r=>r.val))],["Price",[...new Set(rs.map(r=>"₹"+r.price))].join(", ")],["Cancelled",rs.filter(r=>r.stat==="CANCELLED").length],["From ads",pct(rs.filter(r=>r.src==="Ad").length/rs.length)]]}});
+}
+function cancel(rows){
+  const all=rowsF({stat:true});
+  const data=d3.rollups(all,v=>({n:v.length,c:v.filter(r=>r.stat==="CANCELLED").length}),r=>r.sku).map(([k,o])=>({k,...o,r:o.c/o.n})).sort((a,b)=>b.r-a.r||b.n-a.n);
+  const avg=all.length?all.filter(r=>r.stat==="CANCELLED").length/all.length:0;
+  const w=W("cancel"), rh=30, m={l:74,r:46,t:20}, h=m.t+data.length*rh+10, x=d3.scaleLinear([0,Math.max(.5,d3.max(data,d=>d.r)||0)],[m.l,w-m.r]), rs=d3.scaleSqrt([0,d3.max(data,d=>d.n)||1],[4,12]);
+  const svg=d3.select("#cancel").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  svg.selectAll("g.gridl").data([0]).join("g").attr("class","gridl").attr("transform",`translate(0,${m.t})`).call(d3.axisTop(x).ticks(4).tickFormat(d3.format(".0%")).tickSize(-(h-m.t))).call(g=>g.selectAll("text").attr("dy","-.3em"));
+  svg.selectAll("line.avg").data([avg]).join("line").attr("class","avg").attr("y1",m.t).attr("y2",h).attr("stroke","var(--yel)").attr("stroke-dasharray","5 4").attr("stroke-width",1.5).transition(T()).attr("x1",x).attr("x2",x);
+  const g=svg.selectAll("g.r").data(data,d=>d.k).join(e=>{const g=e.append("g").attr("class","r");g.append("text").attr("class","lab").attr("x",0).attr("dy",".35em");g.append("line").attr("stroke-width",2).attr("x1",m.l).attr("x2",m.l);g.append("circle").attr("cx",m.l).attr("r",0);g.append("text").attr("class","val").attr("dy",".35em").attr("x",m.l);g.append("rect").attr("class","hit").attr("fill","transparent");return g;});
+  g.attr("transform",(d,i)=>`translate(0,${m.t+rh*i+rh/2})`);
+  g.select("text.lab").text(d=>d.k);
+  const col=d=>d.r>avg*1.4&&d.n>=3?"var(--bad)":d.r>avg?"var(--pend)":"var(--ok)";
+  g.select("line").attr("stroke",col).transition(T()).attr("x2",d=>x(d.r));
+  g.select("circle").attr("fill",col).attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).attr("cx",d=>x(d.r)).attr("r",d=>rs(d.n));
+  g.select("text.val").transition(T()).attr("x",d=>x(d.r)+rs(d.n)+6).text(d=>`${pct(d.r)} (${d.c}/${d.n})`);
+  g.select("rect.hit").attr("y",-rh/2).attr("width",w).attr("height",rh).on("mousemove",(e,d)=>showTip(e,`${d.k} · ${nm(d.k)}`,[["Orders",d.n],["Cancelled",d.c],["Cancel rate",pct(d.r)],["Overall average",pct(avg)]])).on("mouseleave",hideTip);
+}
+function price(rows){
+  const data=d3.rollups(rows,v=>({n:d3.sum(v,r=>r.qty),val:d3.sum(v,r=>r.val),p:d3.mean(v,r=>r.price)}),r=>r.sku).map(([k,o])=>({k,...o}));
+  const w=W("price"), h=300, m={t:20,r:30,b:40,l:44};
+  const x=d3.scaleLinear([0,(d3.max(data,d=>d.p)||100)*1.1],[m.l,w-m.r]).nice(), y=d3.scaleLog([.8,(d3.max(data,d=>d.n)||1)*1.6],[h-m.b,m.t]), r=d3.scaleSqrt([0,d3.max(data,d=>d.val)||1],[5,34]);
+  const svg=d3.select("#price").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  svg.selectAll("g.gx").data([0]).join("g").attr("class","gridl gx").attr("transform",`translate(0,${h-m.b})`).transition(T()).call(d3.axisBottom(x).ticks(6).tickFormat(v=>"₹"+v).tickSize(-(h-m.t-m.b)));
+  svg.selectAll("g.gy").data([0]).join("g").attr("class","gridl gy").attr("transform",`translate(${m.l},0)`).transition(T()).call(d3.axisLeft(y).tickValues([1,2,5,10,20,50,100,200,500].filter(v=>v<y.domain()[1])).tickFormat(d3.format("d")).tickSize(-(w-m.l-m.r)));
+  svg.selectAll("text.xl").data([0]).join("text").attr("class","xl").attr("x",w-m.r).attr("y",h-6).attr("text-anchor","end").text("Price per piece →");
+  svg.selectAll("text.yl").data([0]).join("text").attr("class","yl").attr("x",m.l-36).attr("y",m.t-6).text("Orders (log scale)");
+  const g=svg.selectAll("g.b").data(data,d=>d.k).join(e=>{const g=e.append("g").attr("class","b").attr("transform",`translate(${m.l},${h-m.b})`);g.append("circle").attr("r",0);g.append("text").attr("class","lab").attr("text-anchor","middle").style("font-weight",700).style("font-size","11px");return g;});
+  g.on("mousemove",(e,d)=>showTip(e,`${d.k} · ${nm(d.k)}`,[["Price","₹"+Math.round(d.p)],["Orders",d.n],["Value",inr(d.val)]])).on("mouseleave",hideTip)
+   .transition(T()).delay((d,i)=>i*60).attr("transform",d=>`translate(${x(d.p)},${y(Math.max(1,d.n))})`);
+  g.select("circle").attr("fill",d=>d.k.startsWith("RB")?"var(--org)":d.k.startsWith("RP")?"#e6d3b3":"var(--gold)").attr("fill-opacity",.78).attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).attr("r",d=>r(d.val));
+  g.select("text").attr("dy",d=>-r(d.val)-6).text(d=>d.k);
+  d3.select("#price").selectAll("div.legend").data([0]).join("div").attr("class","legend").style("margin-top","8px").html(`<span><i style="background:var(--gold)"></i>Earrings (RE)</span><span><i style="background:var(--org)"></i>Bracelets (RB)</span><span><i style="background:#e6d3b3"></i>Pendants (RP)</span>`);
+}
+function adsku(rows){
+  const data=d3.rollups(rows,v=>({n:v.length,a:v.filter(r=>r.src==="Ad").length}),r=>r.sku).map(([k,o])=>({k,...o,s:o.a/o.n})).sort((a,b)=>b.n-a.n);
+  const w=W("adsku"), rh=28, lw=80, h=data.length*rh, x=d3.scaleLinear([0,1],[lw,w-50]);
+  const svg=d3.select("#adsku").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  const g=svg.selectAll("g.r").data(data,d=>d.k).join(e=>{const g=e.append("g").attr("class","r");g.append("text").attr("class","lab").attr("y",rh/2).attr("dy",".35em");g.append("rect").attr("class","o").attr("y",5).attr("height",rh-10).attr("rx",4);g.append("rect").attr("class","a").attr("y",5).attr("height",rh-10).attr("rx",4).attr("x",lw).attr("width",0);g.append("text").attr("class","val").attr("y",rh/2).attr("dy",".35em");return g;});
+  g.attr("transform",(d,i)=>`translate(0,${i*rh})`);
+  g.select("text.lab").text(d=>d.k);
+  g.select("rect.o").attr("x",lw).attr("width",x(1)-lw).attr("fill","var(--org)");
+  g.select("rect.a").attr("fill","var(--ad)").attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).attr("width",d=>x(d.s)-lw);
+  g.select("text.val").attr("x",x(1)+8).text(d=>pct(d.s));
+  g.on("mousemove",(e,d)=>showTip(e,`${d.k} · ${nm(d.k)}`,[["Ad orders",d.a],["Organic",d.n-d.a],["Ad share",pct(d.s)]])).on("mouseleave",hideTip);
+}
+function matrix(rows){
+  const skus=d3.rollups(rows,v=>v.length,r=>r.sku).sort((a,b)=>b[1]-a[1]).map(d=>d[0]);
+  const sts=d3.rollups(rows,v=>v.length,r=>r.state).sort((a,b)=>b[1]-a[1]).slice(0,12).map(d=>d[0]);
+  const lw=150, cw=Math.max(50,Math.min(84,(W("matrix")-lw)/Math.max(1,skus.length))), ch=32, w=lw+cw*skus.length, h=30+ch*sts.length;
+  const by=d3.rollup(rows,M,r=>r.state,r=>r.sku); let max=0; by.forEach(m=>m.forEach(v=>max=Math.max(max,v)));
+  const svg=d3.select("#matrix").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  svg.selectAll("text.ch").data(skus,d=>d).join("text").attr("class","ch lab").attr("text-anchor","middle").attr("y",16).style("font-weight",700).attr("x",(d,i)=>lw+i*cw+cw/2).text(d=>d);
+  svg.selectAll("text.rh").data(sts,d=>d).join("text").attr("class","rh lab").attr("x",0).attr("dy",".35em").attr("y",(d,i)=>30+i*ch+ch/2).text(d=>d.length>20?d.slice(0,19)+"…":d);
+  const cells=sts.flatMap((s,i)=>skus.map((k,j)=>({s,k,i,j,v:(by.get(s)&&by.get(s).get(k))||0})));
+  const c=svg.selectAll("g.cell").data(cells,d=>d.s+d.k).join(e=>{const g=e.append("g").attr("class","cell");g.append("rect").attr("rx",6);g.append("text").attr("text-anchor","middle").attr("dy",".35em").style("font-weight",700);return g;});
+  c.attr("transform",d=>`translate(${lw+d.j*cw},${30+d.i*ch})`);
+  c.select("rect").attr("width",cw-3).attr("height",ch-3).attr("fill","#1d1510").transition().duration(700).delay(d=>(d.i+d.j)*25).attr("fill",d=>d.v?seq(Math.sqrt(d.v/(max||1))):"#1d1510");
+  c.select("text").attr("x",(cw-3)/2).attr("y",(ch-3)/2).text(d=>d.v?(F.metric==="orders"?d.v:"₹"+d3.format("~s")(d.v)):"").style("fill",d=>d.v/max>.45?"#2b1d16":"#f4ece1").style("font-size","12px");
+  c.on("mousemove",(e,d)=>showTip(e,`${d.s} · ${d.k}`,[["Product",nm(d.k)],[mLabel(),fmtM(d.v)]])).on("mouseleave",hideTip);
+}
+
+/* insights */
+function insights(rows){
+  const all=rowsF({stat:true}), n=all.length; const el=document.getElementById("insights");
+  if(!n){el.innerHTML=`<div class="insc"><p>No orders match these filters.</p></div>`;return;}
+  const val=d3.sum(all,r=>r.val), skus=d3.rollups(all,v=>({n:v.length,val:d3.sum(v,r=>r.val),c:v.filter(r=>r.stat==="CANCELLED").length}),r=>r.sku).sort((a,b)=>b[1].n-a[1].n);
+  const [hk,h]=skus[0], heroShare=h.n/n;
+  const adN=all.filter(r=>r.src==="Ad").length, canc=all.filter(r=>r.stat==="CANCELLED").length, cr=canc/n;
+  const reg=d3.rollups(all,v=>v.length,r=>r.region).sort((a,b)=>b[1]-a[1]), st=d3.rollups(all,v=>v.length,r=>r.state).sort((a,b)=>b[1]-a[1]);
+  const top4=st.slice(0,4), top4s=d3.sum(top4,d=>d[1])/n;
+  const rest=skus.slice(1), restN=d3.sum(rest,d=>d[1].n), restC=d3.sum(rest,d=>d[1].c);
+  const worst=skus.filter(([k,o])=>o.n>=3).map(([k,o])=>[k,o.c/o.n,o]).sort((a,b)=>b[1]-a[1])[0];
+  const hiPrice=skus.filter(([k,o])=>o.val/o.n>=200), hiN=d3.sum(hiPrice,d=>d[1].n), hiV=d3.sum(hiPrice,d=>d[1].val);
+  const days=d3.rollups(all,v=>v.length,r=>r.date).sort((a,b)=>a[0]<b[0]?-1:1);
+  const pendLast=days.length?all.filter(r=>r.date===days[days.length-1][0]&&r.stat==="PENDING").length:0;
+  const cards=[
+    ["One hero, everyone else is a side act",`<b>${hk}</b> (${nm(hk)}) brings <b>${pct(heroShare)}</b> of all orders (${h.n} of ${n}) and ${pct(h.val/val)} of value. The other ${rest.length} SKUs share the rest.`,
+     `Protect the hero first: keep its stock deep, its ad budget steady and its rating high. Then pick the 2 best other SKUs and push them hard, so one product does not carry the whole brand.`],
+    ["Ads are the engine",`<b>${pct(adN/n)}</b> of orders came through Meesho ads. Only ${n-adN} orders (${pct(1-adN/n)}) came on their own.`,
+     `If ads stop, sales mostly stop. Track ad spend against these orders every day (ROAS: sales ÷ ad spend). Build organic pull with better photos, more reviews and keyword-rich titles.`],
+    [`${reg[0][0]} India is the stronghold`,`<b>${reg[0][0]}</b> India gives ${pct(reg[0][1]/n)} of orders. Top states are ${top4.map(d=>`${d[0]} (${d[1]})`).join(", ")}, which together make ${pct(top4s)}.`,
+     `Use regional ad targeting and creatives in these states first. For later Blinkit planning, these cities show where RIGA already has a pull.`],
+    [restN&&restC/restN>h.c/h.n?"Cancellations are hitting the side SKUs":"Cancellations to watch",`Overall <b>${pct(cr)}</b> of orders got cancelled (${canc}). ${hk} cancels at ${pct(h.c/h.n)}, while the other SKUs cancel at <b>${pct(restN?restC/restN:0)}</b>.${worst?` The worst is ${worst[0]} at ${pct(worst[1])} (${worst[2].c} of ${worst[2].n}).`:""}`,
+     `Check the listings with the most cancellations${worst?` (start with ${worst[0]})`:""}: do the photos match the product, are the size and length clear, and is delivery time long? Customers cancel when they doubt.`],
+    ["Higher prices still sell",`SKUs priced ₹200 and above brought ${hiN} orders and <b>${inr(hiV)}</b>, which is ${pct(hiV/val)} of value from ${pct(hiN/n)} of orders.`,
+     `The average order is only ${inr(val/n)}. Test bundles (stud + bracelet set) and a ₹199–₹299 "gift box" tier to lift the order value.`],
+    ["Fresh orders waiting",`${pendLast} orders from the latest day are still <b>pending</b>. These are new orders that are not packed yet.`,
+     `Pack and hand over fast. Quick dispatch keeps cancellations low and helps Meesho rank your listings higher.`]
+  ];
+  el.innerHTML=cards.map(c=>`<div class="insc"><div class="t">${c[0]}</div><p>${c[1]}</p><div class="do"><b>Do this →</b> ${c[2]}</div></div>`).join("");
+}
+
+/* tables */
+function tables(rows){
+  const sk=d3.rollups(rows,v=>v,r=>r.sku).map(([k,v])=>{const top=d3.rollups(v,x=>x.length,r=>r.state).sort((a,b)=>b[1]-a[1])[0];return{k,n:v.length,val:d3.sum(v,r=>r.val),c:v.filter(r=>r.stat==="CANCELLED").length,a:v.filter(r=>r.src==="Ad").length,top:top?`${top[0]} (${top[1]})`:"—",p:[...new Set(v.map(r=>"₹"+r.price))].join(", ")};}).sort((a,b)=>b.n-a.n);
+  document.getElementById("tblSku").innerHTML=`<table><thead><tr><th>SKU</th><th>Product</th><th>Price</th><th class="n">Orders</th><th class="n">Value</th><th class="n">Cancel %</th><th class="n">From ads</th><th>Top state</th></tr></thead><tbody>${sk.map(d=>`<tr><td><b>${d.k}</b></td><td>${nm(d.k)}</td><td>${d.p}</td><td class="n">${d.n}</td><td class="n">${inr(d.val)}</td><td class="n">${pct(d.c/d.n)}</td><td class="n">${pct(d.a/d.n)}</td><td>${d.top}</td></tr>`).join("")}</tbody></table>`;
+  const st=d3.rollups(rows,v=>v,r=>r.state).map(([k,v])=>({k,reg:v[0].region,n:v.length,val:d3.sum(v,r=>r.val),c:v.filter(r=>r.stat==="CANCELLED").length})).sort((a,b)=>b.n-a.n);
+  document.getElementById("tblState").innerHTML=`<table><thead><tr><th>State</th><th>Region</th><th class="n">Orders</th><th class="n">Value</th><th class="n">Cancelled</th></tr></thead><tbody>${st.map(d=>`<tr><td><b>${d.k}</b></td><td>${d.reg}</td><td class="n">${d.n}</td><td class="n">${inr(d.val)}</td><td class="n">${d.c}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function render(){
+  const rows=rowsF();
+  kpis(rows); map(rows); regions(rows); states(rows); daily(rows); donut(rows); status(rowsF({stat:true}).filter(r=>F.stat==="all"||r.stat!=="CANCELLED"));
+  sku(rows); cancel(rows); price(rows); adsku(rows); matrix(rows); insights(rows); tables(rows);
+}
+
+/* CSV upload */
+function parseCSV(s){const rows=[];let row=[],f="",q=false;s=s.replace(/^﻿/,"");for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}else if(c==='"')q=true;else if(c===","){row.push(f);f="";}else if(c==="\n"){row.push(f);rows.push(row);row=[];f="";}else if(c!=="\r")f+=c;}if(f!==""||row.length){row.push(f);rows.push(row);}return rows;}
+document.getElementById("file").addEventListener("change",e=>{
+  const file=e.target.files[0]; if(!file)return; const rd=new FileReader();
+  rd.onload=()=>{const [h,...rs]=parseCSV(rd.result); const ix=n=>h.findIndex(x=>x.toLowerCase().includes(n));
+    const I={st:ix("reason for credit"),d:ix("order date"),src:ix("order source"),state:ix("customer state"),sku:h.findIndex(x=>x.trim().toLowerCase()==="sku"),p:ix("discounted price"),q:ix("quantity")};
+    if(I.d<0||I.sku<0||I.state<0){alert("This does not look like a Meesho orders CSV (missing Order Date / SKU / Customer State).");return;}
+    if(I.p<0)I.p=ix("price");
+    const out=rs.filter(r=>r.length>3&&r[I.d]).map(r=>[r[I.d].slice(0,10),(r[I.src]||"").trim()?"Ad":"Organic",r[I.st]||"",r[I.state],r[I.sku],r[I.p],r[I.q]||1]);
+    selState=null; load(out,file.name);};
+  rd.readAsText(file);
+});
+
+/* scroll reveal + resize */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}}),{threshold:.12});
+document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+let rt; addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,250);});
+load(DEFAULT_ROWS,DEFAULT_LABEL);
+</script>
+</body>
+</html>
