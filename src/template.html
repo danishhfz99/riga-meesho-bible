@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Meesho Snapshot - Riga</title>
+<title>__DOCTITLE__</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=DM+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@1,500;1,600;1,700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
@@ -165,7 +165,7 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
     <svg viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath id="sealTxt" href="#cp" textLength="480" lengthAdjust="spacing">RIGA · MEESHO · SNAPSHOT · DECEMBER · </textPath></text></svg>
     <div class="core" id="sealNum">0</div>
   </div>
-  <div class="eyebrow">RIGA · Meesho · Sales Intelligence</div>
+  <div class="eyebrow">__EYEBROW__</div>
   <h1 id="title" aria-label="Meesho Snapshot - Riga"></h1>
   <div class="month" id="monthWrap" aria-label="December"><span id="month"></span><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2,14 C60,2 120,18 180,8 S270,4 298,12"/></svg></div>
   <div class="meta" id="period"></div>
@@ -326,6 +326,7 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
 
 <script>
 const DEFAULT_ROWS = __ROWS__;
+const FROM_DATE = "__FROM__";   /* if set, the page only ever shows orders on/after this date (also for uploaded CSVs) */
 const DEFAULT_LABEL = "__LABEL__";
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -408,7 +409,7 @@ const seq = d3.interpolateRgbBasis(["#f4e8e1","#e3aeb0","#c25a62","#9e3039","#5e
 const EMPTY = "#f1e9e2";
 
 function load(rows,label){
-  ALL = rows.map(r=>{ const st = STATE_BY[norm(r[3])]; return {date:r[0],src:r[1],stat:(r[2]||"").toUpperCase(),state:st?st[1]:(r[3]||"Unknown"),code:st?st[0]:null,region:st?st[4]:"Other",sku:r[4],cat:catOf(r[4]),price:+r[5]||0,qty:+r[6]||1,val:(+r[5]||0)*(+r[6]||1)}; });
+  ALL = rows.filter(r=>!FROM_DATE||String(r[0]).slice(0,10)>=FROM_DATE).map(r=>{ const st = STATE_BY[norm(r[3])]; return {date:r[0],src:r[1],stat:(r[2]||"").toUpperCase(),state:st?st[1]:(r[3]||"Unknown"),code:st?st[0]:null,region:st?st[4]:"Other",sku:r[4],cat:catOf(r[4]),price:+r[5]||0,qty:+r[6]||1,val:(+r[5]||0)*(+r[6]||1)}; });
   LABEL = label;
   const dates=[...new Set(ALL.map(r=>r.date))].sort();
   if(dates.length){const mx=new Date(dates[dates.length-1]+"T00:00:00");mx.setDate(mx.getDate()-6);CUT7=isoLocal(mx);}
