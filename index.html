@@ -3,60 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RIGA × Meesho — The Analysis Bible</title>
+<title>Meesho Snapshot - Riga</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=DM+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=DM+Sans:wght@400;500;700&family=Cormorant+Garamond:ital,wght@1,500;1,600;1,700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <style>
-:root{--bg:#17110d;--card:#201712;--card2:#2b1d16;--line:#3b2b20;--grid:#33251c;--ink:#f4ece1;--mute:#b5a28c;--gold:#c9a15a;--yel:#ffd84a;--ad:#ffd84a;--org:#79b4aa;
---ok:#6cc08b;--ship:#9ad07c;--rts:#c8d36a;--pend:#e9a23b;--hold:#d9772b;--bad:#e2574c}
+:root{--bg:#f7f2eb;--card:#fffcf8;--card2:#fbf4ee;--line:#eadcd2;--grid:#efe3da;--ink:#2a1215;--mute:#7a6763;
+--red:#9e3039;--red2:#c4505a;--redd:#6e1c24;--pale:#f3dfdf;--ad:#9e3039;--org:#8f817b;
+--ok:#2f7a52;--ship:#5c9e74;--rts:#9bbf73;--pend:#d8962a;--hold:#b8641d;--bad:#d23a2f}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.55 "DM Sans",system-ui,sans-serif;
-background-image:radial-gradient(1200px 600px at 85% -10%,#c9a15a26,transparent 60%),radial-gradient(900px 500px at -10% 30%,#ffd84a10,transparent 60%)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 22px 80px}
-h1,h2,h3,.uf{font-family:Unbounded,sans-serif;letter-spacing:-.01em;margin:0}
-.serif{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600;color:var(--gold)}
-header{padding:56px 0 26px;position:relative}
-.eyebrow{font:600 12px Unbounded;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
-h1{font-size:clamp(34px,6vw,76px);font-weight:800;line-height:1.02;margin:14px 0 10px}
-h1 .shine{background:linear-gradient(100deg,var(--gold) 0%,var(--yel) 30%,#fff6cf 45%,var(--yel) 60%,var(--gold) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
-@keyframes shine{to{background-position:-250% 0}}
-.sub{font-size:clamp(20px,2.4vw,28px);margin:0;color:var(--ink);opacity:.92}
-.meta{color:var(--mute);margin-top:14px;font-size:14px}
-.ring{position:absolute;right:0;top:40px;width:180px;height:180px;border-radius:50%;border:2px solid #c9a15a55;box-shadow:inset 0 0 0 14px #c9a15a12;animation:spin 30s linear infinite}
-.ring::after{content:"";position:absolute;width:16px;height:16px;background:var(--yel);border-radius:50%;top:-8px;left:50%;box-shadow:0 0 24px var(--yel)}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (max-width:800px){.ring{display:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:hidden}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px 80px;position:relative}
+h1,h2,h3{font-family:Unbounded,sans-serif;letter-spacing:-.01em;margin:0}
+.serif{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600;color:var(--red)}
+#prog{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--redd),var(--red),var(--red2));z-index:60;box-shadow:0 0 12px #9e303980}
 
-.bar{position:sticky;top:0;z-index:20;background:#17110de6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:0 -22px 26px;padding:12px 22px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+/* HERO */
+.hero{position:relative;padding:64px 0 34px;min-height:430px;overflow:hidden;margin:0 -22px;padding-left:22px;padding-right:22px}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.hero>*:not(canvas):not(.seal){position:relative;z-index:1}
+.eyebrow{font:600 12px Unbounded;letter-spacing:.24em;text-transform:uppercase;color:var(--red);opacity:0;animation:fadeUp .8s .1s forwards}
+h1{font-size:clamp(40px,7.4vw,96px);font-weight:800;line-height:1;margin:16px 0 0;color:var(--ink)}
+h1 .ch{display:inline-block;opacity:0;transform:translateY(70%) rotate(10deg);animation:drop .9s cubic-bezier(.2,1.3,.4,1) forwards}
+h1 .red{color:var(--red)}
+@keyframes drop{to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.month{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:700;font-size:clamp(40px,6vw,80px);color:var(--red);line-height:1.1;display:inline-block;position:relative;margin-top:4px}
+.month .ch{display:inline-block;opacity:0;filter:blur(8px);animation:unblur .7s forwards}
+@keyframes unblur{to{opacity:1;filter:none}}
+.month svg{position:absolute;left:-4px;right:-4px;bottom:-10px;width:calc(100% + 8px);height:20px;overflow:visible}
+.month path{fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;stroke-dasharray:600;stroke-dashoffset:600;animation:draw 1.4s 1.6s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.meta{color:var(--mute);margin-top:22px;font-size:14px;opacity:0;animation:fadeUp .8s 2s forwards}
+.seal{position:absolute;right:40px;bottom:24px;width:190px;height:190px;z-index:1}
+.seal svg{width:100%;height:100%;animation:spin 24s linear infinite}
+.seal text{font:600 13px Unbounded;letter-spacing:.32em;fill:var(--red)}
+.seal .core{position:absolute;inset:58px;border-radius:50%;background:var(--red);display:grid;place-items:center;color:var(--bg);font:800 22px Unbounded;animation:beat 2.4s ease-in-out infinite;box-shadow:0 0 0 0 #9e303966}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes beat{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #9e303955}50%{transform:scale(1.07);box-shadow:0 0 0 18px #9e303900}}
+@media (max-width:820px){.seal{display:none}}
+
+/* TICKER */
+.ticker{background:var(--red);color:var(--bg);overflow:hidden;margin:0 -22px;white-space:nowrap;border-block:2px solid var(--redd)}
+.ticker .tr{display:inline-flex;gap:46px;padding:13px 0;animation:tick 38s linear infinite;font:600 14px Unbounded;letter-spacing:.06em}
+.ticker:hover .tr{animation-play-state:paused}
+.ticker b{font-family:"Cormorant Garamond";font-style:italic;font-size:20px;font-weight:700;color:#ffd9dc}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* FILTER BAR */
+.bar{position:sticky;top:0;z-index:20;background:#f7f2ebeb;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:0 -22px 26px;padding:12px 22px;display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
 .fg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .fg>span{font:600 10.5px Unbounded;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-right:4px}
-.chip{font:700 13px "DM Sans";min-height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:.2s}
-.chip:hover{border-color:var(--gold)}
-.chip.on{background:var(--yel);color:#2b1d16;border-color:var(--yel)}
-.chip:focus-visible,select:focus-visible,.upl:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.chip{font:700 13px "DM Sans";min-height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:all .25s cubic-bezier(.2,1.4,.4,1)}
+.chip:hover{border-color:var(--red);transform:translateY(-2px)}
+.chip.on{background:var(--red);color:var(--bg);border-color:var(--red);animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.12)}}
+.chip:focus-visible,select:focus-visible,.upl:focus-within{outline:3px solid var(--red2);outline-offset:2px}
 select{font:700 13px "DM Sans";min-height:34px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.upl{margin-left:auto;font:700 13px "DM Sans";min-height:34px;padding:7px 14px;border-radius:99px;border:1px dashed var(--gold);color:var(--gold);cursor:pointer}
+.upl{margin-left:auto;font:700 13px "DM Sans";min-height:34px;padding:7px 14px;border-radius:99px;border:1px dashed var(--red);color:var(--red);cursor:pointer;transition:.25s}
+.upl:hover{background:var(--red);color:var(--bg)}
 .upl input{display:none}
 
+/* KPI */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
-.kpi{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;position:relative;overflow:hidden}
-.kpi::before{content:"";position:absolute;inset:0 auto auto 0;height:3px;width:100%;background:linear-gradient(90deg,var(--gold),var(--yel));transform:scaleX(0);transform-origin:left;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .35s;opacity:0;transform:translateY(30px) scale(.94)}
+.kpi.in{opacity:1;transform:none;transition:opacity .7s,transform .7s cubic-bezier(.2,1.4,.4,1),box-shadow .35s}
+.kpi:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 18px 40px #9e303926}
+.kpi::before{content:"";position:absolute;inset:0 auto auto 0;height:4px;width:100%;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform 1.3s .3s cubic-bezier(.2,.8,.2,1)}
 .kpi.in::before{transform:scaleX(1)}
+.kpi::after{content:"";position:absolute;right:-30px;bottom:-30px;width:90px;height:90px;border-radius:50%;background:var(--pale);opacity:.7;transition:transform .5s}
+.kpi:hover::after{transform:scale(1.6)}
+.kpi>*{position:relative;z-index:1}
 .kpi .l{font:600 10.5px Unbounded;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.kpi .v{font:800 clamp(24px,2.6vw,34px) Unbounded;margin:8px 0 2px;color:var(--ink)}
+.kpi .v{font:800 clamp(20px,2.1vw,28px) Unbounded;white-space:nowrap;margin:8px 0 2px;color:var(--ink)}
 .kpi .n{font-size:13px;color:var(--mute)}
 
+/* LAYOUT */
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;min-width:0;transition:transform .4s cubic-bezier(.2,1.2,.4,1),box-shadow .4s,border-color .4s;position:relative}
+.card:hover{box-shadow:0 22px 50px #6e1c241a;border-color:#dcc2bb}
 .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
 @media (max-width:980px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
 .card h2{font-size:17px;font-weight:600}
 .card .q{color:var(--mute);margin:4px 0 14px;font-size:14px}
-.sec{margin:46px 0 16px;display:flex;align-items:baseline;gap:14px}
-.sec .num{font:800 13px Unbounded;color:#2b1d16;background:var(--gold);border-radius:99px;padding:5px 11px}
-.sec h3{font-size:clamp(20px,2.4vw,28px);font-weight:800}
+.sec{margin:56px 0 18px;display:flex;align-items:center;gap:14px}
+.sec .num{font:800 13px Unbounded;color:var(--bg);background:var(--red);border-radius:99px;padding:6px 12px;position:relative}
+.sec .num::after{content:"";position:absolute;inset:-5px;border-radius:99px;border:2px solid var(--red);opacity:0;animation:ring 2.6s infinite}
+@keyframes ring{0%{opacity:.7;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+.sec h3{font-size:clamp(22px,2.6vw,32px);font-weight:800}
+.sec .lineg{flex:1;height:2px;background:linear-gradient(90deg,var(--red),transparent);transform:scaleX(0);transform-origin:left;transition:transform 1.4s .3s cubic-bezier(.2,.8,.2,1)}
+.sec.in .lineg{transform:scaleX(1)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
 svg{display:block;overflow:visible}
@@ -67,49 +104,67 @@ svg .lab{fill:var(--ink)}
 .gridl line{stroke:var(--grid);stroke-dasharray:2 4}
 .gridl path{display:none}
 
-.tip{position:fixed;pointer-events:none;z-index:50;background:#2b1d16;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);box-shadow:0 14px 40px #0008;opacity:0;transition:opacity .15s;max-width:260px}
-.tip b{font-family:Unbounded;font-size:12px;font-weight:600;color:var(--yel);display:block;margin-bottom:4px}
-.tip .r{display:flex;justify-content:space-between;gap:16px;color:var(--mute)}.tip .r span:last-child{color:var(--ink);font-weight:700}
+.tip{position:fixed;pointer-events:none;z-index:70;background:var(--ink);border:1px solid var(--red);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--bg);box-shadow:0 14px 40px #2a121540;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .15s,transform .2s;max-width:270px}
+.tip.on{opacity:1;transform:none}
+.tip b{font-family:Unbounded;font-size:12px;font-weight:600;color:#f3b5b9;display:block;margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:16px;color:#cbb9b4}.tip .r span:last-child{color:var(--bg);font-weight:700}
 
 .maprow{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;align-items:start}
 @media (max-width:820px){.maprow{grid-template-columns:1fr}}
 .tile{cursor:pointer}
 .tile rect{transition:stroke .2s}
-.tile:hover rect{stroke:var(--yel);stroke-width:2.5}
-.ramp{height:10px;border-radius:99px;background:linear-gradient(90deg,#2e221a,#7a5a33,#c9a15a,#ffd84a);margin:8px 0 4px}
+.tile:hover rect.t{stroke:var(--ink);stroke-width:2.5}
+.pulse{fill:none;stroke:var(--red);stroke-width:2;animation:tp 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes tp{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.55)}}
+.ramp{height:10px;border-radius:99px;background:linear-gradient(90deg,#f4e8e1,#e3aeb0,#c25a62,#9e3039,#5e1820);margin:8px 0 4px;background-size:200% 100%}
 .rampl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 
 .ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.insc{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:18px;padding:18px}
-.insc .t{font:600 14px Unbounded;margin-bottom:8px;color:var(--yel)}
+.insc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 18px 22px;position:relative;overflow:hidden;transition:transform .4s cubic-bezier(.2,1.4,.4,1),box-shadow .4s}
+.insc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--red);transform:scaleY(0);transform-origin:top;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.insc.in::before,.ins.in .insc::before{transform:scaleY(1)}
+.insc:hover{transform:translateY(-6px);box-shadow:0 18px 40px #9e30391f}
+.insc .t{font:600 14px Unbounded;margin-bottom:8px;color:var(--red)}
 .insc p{margin:0;color:var(--ink)}
 .insc .do{margin-top:10px;color:var(--mute);font-size:14px}
-.insc .do b{color:var(--gold)}
+.insc .do b{color:var(--red)}
+.bellnote{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.bellnote div{background:var(--pale);border-radius:14px;padding:10px 14px;font-size:14px}
+.bellnote b{font-family:Unbounded;font-size:15px;color:var(--red);display:block}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{font:600 10.5px Unbounded;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
 td{padding:9px 8px;border-bottom:1px solid var(--grid)}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:var(--pale)}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-details summary{cursor:pointer;font:600 14px Unbounded;color:var(--gold);padding:6px 0}
-.reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+details summary{cursor:pointer;font:600 14px Unbounded;color:var(--red);padding:6px 0}
+.reveal{opacity:0;transform:translateY(40px) scale(.97);transition:opacity .9s ease,transform .9s cubic-bezier(.2,1.1,.3,1)}
 .reveal.in{opacity:1;transform:none}
+.card.reveal.in:hover{transform:translateY(-4px)}
 footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
 .gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 24px;font-size:14px;color:var(--mute)}
 .gloss b{color:var(--ink)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal,.kpi,h1 .ch,.month .ch,.eyebrow,.meta{opacity:1!important;transform:none!important;filter:none!important}.month path{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
+<div id="prog"></div>
 <div class="tip" id="tip" role="status"></div>
 <div class="wrap">
-<header>
-  <div class="ring" aria-hidden="true"></div>
+<header class="hero">
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="seal" aria-hidden="true">
+    <svg viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#cp" textLength="480" lengthAdjust="spacing">RIGA · MEESHO · SNAPSHOT · NOVEMBER · </textPath></text></svg>
+    <div class="core" id="sealNum">0</div>
+  </div>
   <div class="eyebrow">RIGA · Meesho · Sales Intelligence</div>
-  <h1>The Meesho <span class="shine">Bible</span></h1>
-  <p class="sub">Every order, every state, every SKU — <span class="serif">read like scripture.</span></p>
+  <h1 id="title" aria-label="Meesho Snapshot - Riga"></h1>
+  <div class="month" aria-label="November"><span id="month"></span><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2,14 C60,2 120,18 180,8 S270,4 298,12"/></svg></div>
   <div class="meta" id="period"></div>
 </header>
+<div class="ticker" aria-hidden="true"><div class="tr" id="tick"></div></div>
 
-<nav class="bar" aria-label="Filters">
+<nav class="bar" aria-label="Filters" style="margin-top:0">
   <div class="fg" id="fDate"><span>Day</span></div>
   <div class="fg" id="fSrc"><span>Source</span></div>
   <div class="fg" id="fStat"><span>Orders</span></div>
@@ -120,13 +175,13 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
 
 <section class="kpis" id="kpis" aria-label="Headline numbers"></section>
 
-<div class="sec reveal"><span class="num">01</span><h3>Where India buys <span class="serif">RIGA</span></h3></div>
+<div class="sec reveal"><span class="num">01</span><h3>Where India buys <span class="serif">Riga</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c12 reveal">
     <div class="maprow">
       <div>
         <h2>State heatmap</h2>
-        <p class="q">Each tile is a state, placed roughly where it sits on the map. Brighter gold = more sales. Click a tile to see that state's SKUs.</p>
+        <p class="q">Each tile is a state, placed roughly where it sits on the map. Deeper red = more sales. The pulsing tile is the top state. Click a tile to see its SKUs.</p>
         <div id="map"></div>
         <div style="max-width:320px"><div class="ramp"></div><div class="rampl"><span>0</span><span id="rampMax"></span></div></div>
       </div>
@@ -142,7 +197,7 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">02</span><h3>The daily <span class="serif">pulse</span></h3></div>
+<div class="sec reveal"><span class="num">02</span><h3>The daily <span class="serif">pulse</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c7 reveal">
     <h2>Sales by day</h2>
@@ -153,11 +208,12 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   <div class="card c5 reveal">
     <h2>Ads vs organic</h2>
     <p class="q">How much of the business depends on paid ads.</p>
+    <div class="legend"><span><i style="background:var(--ad)"></i>Ad</span><span><i style="background:var(--org)"></i>Organic</span></div>
     <div id="donut"></div>
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">03</span><h3>Order <span class="serif">journey</span></h3></div>
+<div class="sec reveal"><span class="num">03</span><h3>Order <span class="serif">journey</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c12 reveal">
     <h2>Where every order stands now</h2>
@@ -167,11 +223,11 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">04</span><h3>The <span class="serif">product</span> story</h3></div>
+<div class="sec reveal"><span class="num">04</span><h3>The <span class="serif">product</span> story</h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c7 reveal">
     <h2>SKU leaderboard</h2>
-    <p class="q">Which products bring the sales. The share column shows each SKU's slice of the total.</p>
+    <p class="q">Which products bring the sales, and each one's share of the total.</p>
     <div id="sku"></div>
   </div>
   <div class="card c5 reveal">
@@ -197,10 +253,29 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">05</span><h3>What the data <span class="serif">is telling us</span></h3></div>
+<div class="sec reveal"><span class="num">05</span><h3>The bell <span class="serif">curve</span></h3><span class="lineg"></span></div>
+<div class="grid">
+  <div class="card c12 reveal" style="background:var(--card2)">
+    <p style="margin:0;font-size:15px"><b>What is a bell curve?</b> It shows what "normal" looks like. Most things bunch up in the middle and only a few sit at the edges, so the shape looks like a bell. The <b style="color:var(--red)">middle line</b> is the average. The <b style="color:var(--red)">shaded band</b> is one "step" either side of it (statisticians call this step the <i>standard deviation</i>). In a perfect bell, about 68% of everything sits inside that band.</p>
+  </div>
+  <div class="card c6 reveal">
+    <h2>Order value bell curve</h2>
+    <p class="q">Bars show how many orders fall in each price band. The red line is the ideal bell for this average and spread.</p>
+    <div id="bell1"></div>
+    <div class="bellnote" id="bell1n"></div>
+  </div>
+  <div class="card c6 reveal">
+    <h2>Standout states</h2>
+    <p class="q">Each dot is a state, placed by its sales. States far to the right of the bell are your <b style="color:var(--red)">star states</b>. They sell much more than a normal state.</p>
+    <div id="bell2"></div>
+    <div class="bellnote" id="bell2n"></div>
+  </div>
+</div>
+
+<div class="sec reveal"><span class="num">06</span><h3>What the data <span class="serif">is telling us</span></h3><span class="lineg"></span></div>
 <div class="ins reveal" id="insights"></div>
 
-<div class="sec reveal"><span class="num">06</span><h3>The <span class="serif">ledger</span></h3></div>
+<div class="sec reveal"><span class="num">07</span><h3>The <span class="serif">ledger</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c12 reveal">
     <details open><summary>SKU table</summary><div id="tblSku" style="overflow-x:auto"></div></details>
@@ -214,20 +289,49 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
       <div><b>Ad order</b>: Meesho tagged the order as coming from an ad. Everything else is <b>organic</b>.</div>
       <div><b>AOV</b>: average order value, which is total value ÷ number of orders.</div>
       <div><b>Cancel rate</b>: cancelled orders ÷ all orders.</div>
-      <div><b>SKU</b>: one product code, such as RE22-G.</div>
+      <div><b>Standard deviation (σ)</b>: how spread out the numbers are. Small = everything is close to the average.</div>
     </div>
   </div>
 </div>
 
-<footer>RIGA × Meesho · Analysis Bible · Load a fresh Meesho orders CSV with the button at the top and every chart updates.<br>The file stays in your browser and is never uploaded.</footer>
+<footer>Meesho Snapshot · Riga · Load a fresh Meesho orders CSV with the button at the top and every chart updates.<br>The file stays in your browser and is never uploaded.</footer>
 </div>
 
 <script>
 const DEFAULT_ROWS = [["2026-12-01","Ad","SHIPPED","Nagaland","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Haryana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Delhi","RE22-G",89,1],["2026-12-01","Organic","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE77-G",265,1],["2026-12-01","Ad","CANCELLED","Kerala","RB17-G",160,1],["2026-12-01","Organic","SHIPPED","Telangana","RE15-G",80,1],["2026-12-01","Ad","SHIPPED","Puducherry","RE77-G",265,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE78-G",365,1],["2026-12-01","Organic","SHIPPED","Andhra Pradesh","RP24-G",100,1],["2026-12-01","Ad","SHIPPED","Dadra \u0026 Nagar Haveli \u0026 Daman \u0026 Diu","RE80-G",265,1],["2026-12-01","Ad","SHIPPED","Odisha","RE78-G",365,1],["2026-12-01","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Karnataka","RB17-G",160,1],["2026-12-01","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Uttar Pradesh","RB17-G",160,1],["2026-12-01","Ad","SHIPPED","Andhra Pradesh","RE22-G",90,1],["2026-12-01","Organic","SHIPPED","Telangana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Andhra Pradesh","RE22-G",89,1],["2026-12-01","Organic","SHIPPED","Tamil Nadu","RE15-G",80,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Madhya Pradesh","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Delhi","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Kerala","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Telangana","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","DELIVERED","West Bengal","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Rajasthan","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Organic","SHIPPED","Telangana","RE80-G",265,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE80-G",265,1],["2026-12-02","Organic","CANCELLED","Kerala","RB19-G",123,1],["2026-12-02","Ad","SHIPPED","Madhya Pradesh","RB16-G",200,1],["2026-12-02","Ad","CANCELLED","Tamil Nadu","RE22-G",90,1],["2026-12-02","Ad","CANCELLED","Uttar Pradesh","RB16-G",200,1],["2026-12-02","Ad","READY_TO_SHIP","Karnataka","RE22-G",90,1],["2026-12-02","Organic","CANCELLED","Gujarat","RB09-G",100,1],["2026-12-02","Ad","SHIPPED","Chhattisgarh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Gujarat","RE22-G",89,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","READY_TO_SHIP","Gujarat","RE78-G",365,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Uttarakhand","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB21-G",163,1],["2026-12-02","Ad","CANCELLED","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","CANCELLED","Assam","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Assam","RP24-G",100,1],["2026-12-02","Ad","SHIPPED","Kerala","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RB09-G",100,1],["2026-12-02","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RP24-G",100,1],["2026-12-02","Ad","SHIPPED","Chandigarh","RB21-G",163,1],["2026-12-02","Ad","CANCELLED","Chandigarh","RB21-G",163,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RE15-G",80,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Organic","SHIPPED","Madhya Pradesh","RB16-G",200,1],["2026-12-02","Organic","SHIPPED","Maharashtra","RE15-G",80,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Organic","PENDING","Tamil Nadu","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","HOLD","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Mizoram","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Maharashtra","RE22-G",89,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-03","Ad","CANCELLED","Rajasthan","RB21-G",163,1],["2026-12-03","Ad","SHIPPED","Kerala","RB09-G",100,1],["2026-12-03","Ad","SHIPPED","West Bengal","RE15-G",80,1],["2026-12-03","Ad","SHIPPED","Karnataka","RE22-G",110,1],["2026-12-03","Organic","SHIPPED","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RB09-G",99,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RB19-G",123,1],["2026-12-03","Ad","PENDING","Assam","RE15-G",80,1],["2026-12-03","Ad","PENDING","West Bengal","RB16-G",200,1],["2026-12-03","Ad","PENDING","Karnataka","RB17-G",160,1],["2026-12-03","Ad","CANCELLED","Rajasthan","RE15-G",80,1],["2026-12-03","Organic","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","PENDING","Tamil Nadu","RE22-G",110,1],["2026-12-03","Ad","PENDING","Karnataka","RE22-G",110,1],["2026-12-03","Ad","PENDING","Delhi","RE22-G",110,1],["2026-12-03","Ad","PENDING","Tamil Nadu","RE77-G",265,1],["2026-12-03","Ad","PENDING","Telangana","RE22-G",110,1],["2026-12-03","Ad","CANCELLED","Gujarat","RE15-G",80,1],["2026-12-03","Ad","PENDING","Odisha","RE15-G",80,1],["2026-12-03","Ad","PENDING","Kerala","RE22-G",110,1],["2026-12-03","Ad","PENDING","West Bengal","RB09-G",100,1],["2026-12-03","Ad","PENDING","Andhra Pradesh","RE22-G",110,1],["2026-12-03","Ad","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Organic","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Organic","PENDING","Kerala","RE22-G",110,1],["2026-12-03","Ad","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","PENDING","Madhya Pradesh","RE22-G",110,1],["2026-12-03","Ad","PENDING","Karnataka","RE22-G",110,1],["2026-12-03","Ad","PENDING","Telangana","RE22-G",110,1],["2026-12-03","Organic","PENDING","Kerala","RB19-G",123,1]];
-const DEFAULT_LABEL = "Meesho orders export · 1–3 Dec 2026";
+const DEFAULT_LABEL = "Data: Meesho orders export · 1–3 Dec 2026";
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- hero text animation ---------- */
+(function(){
+  const t=document.getElementById("title"); let i=0;
+  const add=(txt,cls)=>{[...txt].forEach(c=>{const s=document.createElement("span");s.className="ch"+(cls?" "+cls:"");s.textContent=c===" "?" ":c;s.style.animationDelay=(0.25+i++*0.045)+"s";s.setAttribute("aria-hidden","true");t.appendChild(s);});};
+  add("Meesho Snapshot"); t.appendChild(document.createElement("br")); add("- Riga","red");
+  const m=document.getElementById("month"); [..."November"].forEach((c,j)=>{const s=document.createElement("span");s.className="ch";s.textContent=c;s.style.animationDelay=(1.2+j*0.08)+"s";m.appendChild(s);});
+})();
+
+/* ---------- hero particle field ---------- */
+(function(){
+  const c=document.getElementById("fx"), x=c.getContext("2d"); let W,H,P=[],mouse={x:-999,y:-999};
+  function size(){const r=c.getBoundingClientRect();W=c.width=r.width*devicePixelRatio;H=c.height=r.height*devicePixelRatio;
+    P=Array.from({length:Math.min(90,Math.round(r.width/14))},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.5*devicePixelRatio,vy:(Math.random()-.5)*.5*devicePixelRatio,r:(1.5+Math.random()*3)*devicePixelRatio}));}
+  size(); addEventListener("resize",size);
+  c.parentElement.addEventListener("mousemove",e=>{const r=c.getBoundingClientRect();mouse={x:(e.clientX-r.left)*devicePixelRatio,y:(e.clientY-r.top)*devicePixelRatio};});
+  c.parentElement.addEventListener("mouseleave",()=>mouse={x:-999,y:-999});
+  function f(){x.clearRect(0,0,W,H);const L=120*devicePixelRatio;
+    for(const p of P){const dx=p.x-mouse.x,dy=p.y-mouse.y,d=Math.hypot(dx,dy);if(d<140*devicePixelRatio){p.vx+=dx/d*.25;p.vy+=dy/d*.25;}
+      p.vx*=.985;p.vy*=.985;if(Math.hypot(p.vx,p.vy)<.2){p.vx+=(Math.random()-.5)*.2;p.vy+=(Math.random()-.5)*.2;}
+      p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;}
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<L){x.strokeStyle=`rgba(158,48,57,${.18*(1-d/L)})`;x.lineWidth=devicePixelRatio;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();}}
+    for(const p of P){x.fillStyle="rgba(158,48,57,.42)";x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();}
+    if(!RM)requestAnimationFrame(f);}
+  f();
+})();
+
+/* ---------- scroll progress ---------- */
+addEventListener("scroll",()=>{const h=document.documentElement;document.getElementById("prog").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%";},{passive:true});
 
 const NAMES = {"RE22-G":"CZ Stud Earrings","RE15-G":"Enamel Pearl Earrings","RB16-G":"Multistrand Bracelet","RB17-G":"Chain-Link Bracelet","RB09-G":"Chain CZ Bracelet","RB21-G":"Chain Bracelet ₹163","RB19-G":"Chain Bracelet ₹123","RE77-G":"Heart Drop Earrings","RP24-G":"Classic CZ Pendant","RE80-G":"CZ Cluster Drops","RE78-G":"Sui-dhaga Earrings"};
-// [code, name, col, row, region]
 const STATES = [
 ["JK","Jammu & Kashmir",3,0,"North"],["LA","Ladakh",4,0,"North"],
 ["CH","Chandigarh",1,1,"North"],["PB","Punjab",2,1,"North"],["HP","Himachal Pradesh",3,1,"North"],["UK","Uttarakhand",4,1,"North"],
@@ -241,7 +345,7 @@ const norm = s => (s||"").toLowerCase().replace(/\band\b/g,"&").replace(/[^a-z&]
 const STATE_BY = {}; STATES.forEach(s=>STATE_BY[norm(s[1])]=s);
 Object.assign(STATE_BY,{[norm("Orissa")]:STATE_BY[norm("Odisha")],[norm("Pondicherry")]:STATE_BY[norm("Puducherry")],[norm("NCT of Delhi")]:STATE_BY[norm("Delhi")],[norm("Uttaranchal")]:STATE_BY[norm("Uttarakhand")],[norm("Andaman & Nicobar Islands")]:STATE_BY[norm("Andaman & Nicobar")],[norm("Dadra & Nagar Haveli")]:STATE_BY[norm("Dadra & Nagar Haveli & Daman & Diu")],[norm("Daman & Diu")]:STATE_BY[norm("Dadra & Nagar Haveli & Daman & Diu")]});
 const REGIONS = ["South","West","North","East","Central","North-East"];
-const STATUS = [["DELIVERED","Delivered","var(--ok)"],["SHIPPED","Shipped","var(--ship)"],["READY_TO_SHIP","Ready to ship","var(--rts)"],["PENDING","Pending","var(--pend)"],["HOLD","On hold","var(--hold)"],["CANCELLED","Cancelled","var(--bad)"]];
+const STATUS = [["DELIVERED","Delivered","var(--ok)","#fff"],["SHIPPED","Shipped","var(--ship)","#fff"],["READY_TO_SHIP","Ready to ship","var(--rts)","#2a1215"],["PENDING","Pending","var(--pend)","#2a1215"],["HOLD","On hold","var(--hold)","#fff"],["CANCELLED","Cancelled","var(--bad)","#fff"]];
 const STC = Object.fromEntries(STATUS.map(s=>[s[0],s]));
 
 let ALL = [], LABEL = "";
@@ -250,13 +354,23 @@ const inr = v => "₹" + Math.round(v).toLocaleString("en-IN");
 const pct = v => (isFinite(v)?Math.round(v*100):0) + "%";
 const nm = s => NAMES[s] || s;
 const fmtD = d => { const x=new Date(d+"T00:00:00"); return isNaN(x)?d:x.toLocaleDateString("en-IN",{day:"numeric",month:"short"}); };
+const seq = d3.interpolateRgbBasis(["#f4e8e1","#e3aeb0","#c25a62","#9e3039","#5e1820"]);
+const EMPTY = "#f1e9e2";
 
 function load(rows,label){
   ALL = rows.map(r=>{ const st = STATE_BY[norm(r[3])]; return {date:r[0],src:r[1],stat:(r[2]||"").toUpperCase(),state:st?st[1]:(r[3]||"Unknown"),code:st?st[0]:null,region:st?st[4]:"Other",sku:r[4],price:+r[5]||0,qty:+r[6]||1,val:(+r[5]||0)*(+r[6]||1)}; });
   LABEL = label;
   const dates=[...new Set(ALL.map(r=>r.date))].sort();
   document.getElementById("period").innerHTML = `${label} &nbsp;·&nbsp; ${ALL.length} orders &nbsp;·&nbsp; ${dates.length} day${dates.length>1?"s":""}`;
-  buildFilters(dates); render();
+  buildFilters(dates); ticker(); seal(); render();
+}
+function seal(){const el=document.getElementById("sealNum");d3.select(el).transition().delay(800).duration(2200).ease(d3.easeCubicOut).tween("t",()=>{const i=d3.interpolate(0,ALL.length);return t=>el.textContent=Math.round(i(t));});}
+function ticker(){
+  const n=ALL.length,val=d3.sum(ALL,r=>r.val),ad=ALL.filter(r=>r.src==="Ad").length,c=ALL.filter(r=>r.stat==="CANCELLED").length;
+  const sk=d3.rollups(ALL,v=>v.length,r=>r.sku).sort((a,b)=>b[1]-a[1])[0]||["—",0], st=d3.rollups(ALL,v=>v.length,r=>r.state).sort((a,b)=>b[1]-a[1])[0]||["—",0];
+  const items=[[n,"orders"],[inr(val),"total value"],[pct(ad/n),"from ads"],[sk[0],`hero SKU · ${sk[1]} orders`],[st[0],`top state · ${st[1]} orders`],[inr(val/n),"average order"],[pct(c/n),"cancelled"],[new Set(ALL.map(r=>r.state)).size,"states reached"]];
+  const html=items.map(([a,b])=>`<span><b>${a}</b> &nbsp;${b}</span><span>✦</span>`).join("");
+  document.getElementById("tick").innerHTML=html+html;
 }
 
 function chips(id,opts,key){
@@ -281,10 +395,11 @@ const mLabel = () => F.metric==="orders" ? "Orders" : "Value";
 
 /* tooltip */
 const tip=document.getElementById("tip");
-function showTip(e,title,rows){tip.innerHTML=`<b>${title}</b>`+rows.map(([a,b])=>`<div class="r"><span>${a}</span><span>${b}</span></div>`).join("");tip.style.opacity=1;moveTip(e);}
+function showTip(e,title,rows){tip.innerHTML=`<b>${title}</b>`+rows.map(([a,b])=>`<div class="r"><span>${a}</span><span>${b}</span></div>`).join("");tip.classList.add("on");moveTip(e);}
 function moveTip(e){const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+16,y=e.clientY+16;if(x+w>innerWidth-8)x=e.clientX-w-16;if(y+h>innerHeight-8)y=e.clientY-h-16;tip.style.left=x+"px";tip.style.top=y+"px";}
-const hideTip=()=>tip.style.opacity=0;
-const T = () => d3.transition().duration(900).ease(d3.easeCubicOut);
+const hideTip=()=>tip.classList.remove("on");
+const T = () => d3.transition().duration(RM?0:1100).ease(d3.easeElasticOut.amplitude(1).period(.75));
+const T2 = () => d3.transition().duration(RM?0:900).ease(d3.easeCubicOut);
 const W = id => document.getElementById(id).clientWidth || 600;
 
 /* KPIs */
@@ -298,31 +413,33 @@ function kpis(rows){
     ["Cancel rate",rows.length?canc.length/rows.length:0,pct,`${canc.length} cancelled`],
     ["From ads",rows.length?ad/rows.length:0,pct,`${ad} ad · ${rows.length-ad} organic`],
     ["States reached",states,v=>Math.round(v),`out of 36 states & UTs`]];
-  const el=d3.select("#kpis").selectAll(".kpi").data(data).join(enter=>{const k=enter.append("div").attr("class","kpi");k.append("div").attr("class","l");k.append("div").attr("class","v").property("_v",0);k.append("div").attr("class","n");return k;});
+  const el=d3.select("#kpis").selectAll(".kpi").data(data).join(enter=>{const k=enter.append("div").attr("class","kpi");k.append("div").attr("class","l");k.append("div").attr("class","v");k.append("div").attr("class","n");return k;});
   el.select(".l").text(d=>d[0]); el.select(".n").text(d=>d[3]);
-  el.select(".v").transition().duration(1400).ease(d3.easeCubicOut).tween("t",function(d){const i=d3.interpolate(this._v||0,d[1]);this._v=d[1];return t=>this.textContent=d[2](i(t));});
-  requestAnimationFrame(()=>el.classed("in",true));
+  el.select(".v").transition().duration(RM?0:1800).delay((d,i)=>i*90).ease(d3.easeExpOut).tween("t",function(d){const i=d3.interpolate(this._v||0,d[1]);this._v=d[1];return t=>this.textContent=d[2](i(t));});
+  el.each(function(d,i){const n=this;if(!n.classList.contains("in"))setTimeout(()=>n.classList.add("in"),300+i*110);});
 }
 
 /* tile map */
-const seq = d3.interpolateRgbBasis(["#2e221a","#7a5a33","#c9a15a","#ffd84a"]);
 let selState=null;
 function map(rows){
   const w=Math.min(W("map"),620), cols=9, gap=6, s=Math.floor((w-gap*(cols-1))/cols), h=8*(s+gap);
   const by=d3.rollup(rows,M,r=>r.code), max=d3.max([...by.values()])||1;
+  const topCode=[...by.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0];
   document.getElementById("rampMax").textContent=fmtM(max);
+  const dark=v=>v/max>.38;
   const svg=d3.select("#map").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h).attr("role","img").attr("aria-label","India state tile heatmap");
   const g=svg.selectAll("g.tile").data(STATES,d=>d[0]).join(enter=>{const g=enter.append("g").attr("class","tile").attr("tabindex",0);
-    g.append("rect").attr("rx",8).attr("width",0).attr("height",0);g.append("text").attr("class","c").attr("text-anchor","middle");g.append("text").attr("class","v").attr("text-anchor","middle");return g;});
+    g.append("rect").attr("class","pulse").attr("rx",8);g.append("rect").attr("class","t").attr("rx",8).attr("width",0).attr("height",0);g.append("text").attr("class","c").attr("text-anchor","middle");g.append("text").attr("class","v").attr("text-anchor","middle");return g;});
   g.attr("transform",d=>`translate(${d[2]*(s+gap)},${d[3]*(s+gap)})`);
-  g.select("rect").attr("x",s/2).attr("y",s/2).attr("width",0).attr("height",0)
-    .attr("stroke",d=>d[1]===selState?"var(--yel)":"var(--line)").attr("stroke-width",d=>d[1]===selState?3:1)
-    .transition().delay(d=>(d[2]+d[3])*45).duration(700).ease(d3.easeBackOut.overshoot(1.4))
-    .attr("x",0).attr("y",0).attr("width",s).attr("height",s).attr("fill",d=>by.get(d[0])?seq(Math.sqrt(by.get(d[0])/max)):"#1d1510");
+  g.select("rect.pulse").attr("width",s).attr("height",s).style("display",d=>d[0]===topCode?null:"none");
+  g.select("rect.t").attr("x",s/2).attr("y",s/2).attr("width",0).attr("height",0)
+    .attr("stroke",d=>d[1]===selState?"var(--ink)":"#e6d8ce").attr("stroke-width",d=>d[1]===selState?3:1)
+    .transition().delay(d=>RM?0:(d[2]+d[3])*55).duration(RM?0:800).ease(d3.easeBackOut.overshoot(2))
+    .attr("x",0).attr("y",0).attr("width",s).attr("height",s).attr("fill",d=>by.get(d[0])?seq(.15+.85*Math.sqrt(by.get(d[0])/max)):EMPTY);
   g.select("text.c").attr("x",s/2).attr("y",s/2-(s>48?4:0)).attr("dy",".35em").text(d=>d[0]).style("font",`700 ${Math.max(9,s*.2)}px Unbounded`)
-    .style("fill",d=>{const v=by.get(d[0])||0;return v/max>.45?"#2b1d16":v?"#f4ece1":"#5b4636";});
+    .style("fill",d=>{const v=by.get(d[0])||0;return dark(v)?"#fff":v?"#2a1215":"#c9b8b0";});
   g.select("text.v").attr("x",s/2).attr("y",s/2+s*.24).text(d=>s>48&&by.get(d[0])?fmtM(by.get(d[0])):"").style("font",`700 ${Math.max(9,s*.16)}px "DM Sans"`)
-    .style("fill",d=>(by.get(d[0])||0)/max>.45?"#2b1d16":"#f4ece1");
+    .style("fill",d=>dark(by.get(d[0])||0)?"#fff":"#2a1215");
   const total=d3.sum([...by.values()]);
   g.on("mousemove",(e,d)=>{const v=by.get(d[0])||0;const rs=rows.filter(r=>r.code===d[0]);const top=d3.rollups(rs,v=>v.length,r=>r.sku).sort((a,b)=>b[1]-a[1])[0];
       showTip(e,d[1],[[mLabel(),fmtM(v)],["Share",pct(total?v/total:0)],["Region",d[4]],["Top SKU",top?`${top[0]} (${top[1]})`:"—"]]);})
@@ -332,18 +449,21 @@ function map(rows){
 function hbars(id,data,opt={}){
   const w=W(id), lw=opt.lw||130, rh=opt.rh||30, h=data.length*rh, x=d3.scaleLinear([0,d3.max(data,d=>d.v)||1],[0,w-lw-90]);
   const svg=d3.select("#"+id).selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
-  const g=svg.selectAll("g.r").data(data,d=>d.k).join(enter=>{const g=enter.append("g").attr("class","r").attr("transform",(d,i)=>`translate(0,${i*rh})`);
-    g.append("text").attr("class","lab").attr("y",rh/2).attr("dy",".35em");g.append("rect").attr("x",lw).attr("y",rh*0.2).attr("height",rh*0.6).attr("rx",4).attr("width",0);g.append("text").attr("class","val").attr("y",rh/2).attr("dy",".35em").attr("x",lw);
-    g.append("rect").attr("class","hit").attr("width",w).attr("height",rh).attr("fill","transparent");return g;});
-  g.transition(T()).attr("transform",(d,i)=>`translate(0,${i*rh})`);
+  const g=svg.selectAll("g.r").data(data,d=>d.k).join(enter=>{const g=enter.append("g").attr("class","r").attr("transform",(d,i)=>`translate(0,${i*rh})`).style("opacity",0);
+    g.append("text").attr("class","lab").attr("y",rh/2).attr("dy",".35em");g.append("rect").attr("class","b").attr("x",lw).attr("y",rh*0.2).attr("height",rh*0.6).attr("rx",4).attr("width",0);g.append("text").attr("class","val").attr("y",rh/2).attr("dy",".35em").attr("x",lw);
+    g.append("rect").attr("class","hit").attr("width",w).attr("height",rh).attr("fill","transparent");return g;},u=>u,x=>x.transition(T2()).style("opacity",0).remove());
+  g.transition(T2()).delay((d,i)=>i*60).style("opacity",1).attr("transform",(d,i)=>`translate(0,${i*rh})`);
   g.select("text.lab").text(d=>d.label||d.k);
-  g.select("rect:not(.hit)").attr("fill",d=>d.color||"var(--gold)").transition(T()).attr("width",d=>Math.max(2,x(d.v)));
-  g.select("text.val").transition(T()).attr("x",d=>lw+Math.max(2,x(d.v))+8).tween("t",function(d){const i=d3.interpolate(this._v||0,d.v);this._v=d.v;return t=>this.textContent=(opt.fmt||fmtM)(i(t))+(d.extra||"");});
-  g.select("rect.hit").attr("width",w).on("mousemove",(e,d)=>opt.tip&&showTip(e,d.label||d.k,opt.tip(d))).on("mouseleave",hideTip).style("cursor",opt.click?"pointer":"default").on("click",(e,d)=>opt.click&&opt.click(d));
+  g.select("rect.b").attr("fill",d=>d.color||"var(--red)").transition(T()).delay((d,i)=>i*70).attr("width",d=>Math.max(2,x(d.v)));
+  g.select("text.val").transition(T2()).delay((d,i)=>i*70).attr("x",d=>lw+Math.max(2,x(d.v))+8).tween("t",function(d){const i=d3.interpolate(this._v||0,d.v);this._v=d.v;return t=>this.textContent=(opt.fmt||fmtM)(i(t))+(d.extra||"");});
+  g.select("rect.hit").attr("width",w).on("mousemove",(e,d)=>opt.tip&&showTip(e,d.label||d.k,opt.tip(d))).on("mouseleave",hideTip).style("cursor",opt.click?"pointer":"default").on("click",(e,d)=>opt.click&&opt.click(d))
+    .on("mouseenter",function(){d3.select(this.parentNode).select("rect.b").transition().duration(200).attr("y",rh*0.12).attr("height",rh*0.76);})
+    .on("mouseout",function(){d3.select(this.parentNode).select("rect.b").transition().duration(300).attr("y",rh*0.2).attr("height",rh*0.6);});
 }
 function regions(rows){
   const by=d3.rollup(rows,M,r=>r.region), tot=d3.sum([...by.values()]);
   const data=REGIONS.concat(by.has("Other")?["Other"]:[]).map(k=>({k,v:by.get(k)||0,extra:"  ·  "+pct(tot?(by.get(k)||0)/tot:0)})).sort((a,b)=>b.v-a.v);
+  data.forEach((d,i)=>d.color=i===0?"var(--red)":"#c98a8f");
   hbars("region",data,{lw:100,tip:d=>[[mLabel(),fmtM(d.v)],["Share",pct(tot?d.v/tot:0)],["States",[...new Set(rows.filter(r=>r.region===d.k).map(r=>r.state))].join(", ")||"—"]]});
 }
 function states(rows){
@@ -365,29 +485,31 @@ function daily(rows){
   const data=dates.map(d=>{const rs=rows.filter(r=>r.date===d);return{d,Ad:M(rs.filter(r=>r.src==="Ad")),Organic:M(rs.filter(r=>r.src==="Organic"))};});
   const x=d3.scaleBand(dates,[m.l,w-m.r]).padding(.38), y=d3.scaleLinear([0,(d3.max(data,d=>d.Ad+d.Organic)||1)*1.12],[h-m.b,m.t]).nice();
   const svg=d3.select("#daily").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
-  svg.selectAll("g.gridl").data([0]).join("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).transition(T()).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(v=>F.metric==="orders"?v:"₹"+d3.format("~s")(v))).call(g=>g.selectAll("text").attr("x",-8));
+  svg.selectAll("g.gridl").data([0]).join("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).transition(T2()).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(v=>F.metric==="orders"?v:"₹"+d3.format("~s")(v))).call(g=>g.selectAll("text").attr("x",-8));
   svg.selectAll("g.ax").data([0]).join("g").attr("class","axis ax").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).tickFormat(fmtD).tickSize(0)).call(g=>g.select("path").remove()).selectAll("text").attr("dy","1.2em").style("font-weight",700);
   const st=d3.stack().keys(["Ad","Organic"])(data);
   const layer=svg.selectAll("g.layer").data(st,d=>d.key).join("g").attr("class","layer").attr("fill",d=>d.key==="Ad"?"var(--ad)":"var(--org)");
   layer.selectAll("rect").data(d=>d.map(v=>Object.assign(v,{key:d.key})),d=>d.data.d).join(e=>e.append("rect").attr("rx",4).attr("y",h-m.b).attr("height",0))
     .attr("x",d=>x(d.data.d)).attr("width",x.bandwidth()).attr("stroke","var(--card)").attr("stroke-width",2)
     .on("mousemove",(e,d)=>showTip(e,fmtD(d.data.d),[["Ad",fmtM(d.data.Ad)],["Organic",fmtM(d.data.Organic)],["Total",fmtM(d.data.Ad+d.data.Organic)]])).on("mouseleave",hideTip)
-    .transition(T()).delay((d,i)=>i*120).attr("y",d=>y(d[1])).attr("height",d=>Math.max(0,y(d[0])-y(d[1])));
-  svg.selectAll("text.tot").data(data,d=>d.d).join("text").attr("class","tot val").attr("text-anchor","middle").attr("x",d=>x(d.d)+x.bandwidth()/2).attr("y",h-m.b)
-    .transition(T()).delay((d,i)=>i*120+300).attr("y",d=>y(d.Ad+d.Organic)-8).tween("t",function(d){const i=d3.interpolate(this._v||0,d.Ad+d.Organic);this._v=d.Ad+d.Organic;return t=>this.textContent=fmtM(i(t));});
+    .transition(T()).delay((d,i)=>i*160+(d.key==="Organic"?250:0)).attr("y",d=>y(d[1])).attr("height",d=>Math.max(0,y(d[0])-y(d[1])));
+  svg.selectAll("text.tot").data(data,d=>d.d).join("text").attr("class","tot val").attr("text-anchor","middle").attr("x",d=>x(d.d)+x.bandwidth()/2).attr("y",h-m.b).style("font","800 15px Unbounded")
+    .transition(T()).delay((d,i)=>i*160+300).attr("y",d=>y(d.Ad+d.Organic)-10).tween("t",function(d){const i=d3.interpolate(this._v||0,d.Ad+d.Organic);this._v=d.Ad+d.Organic;return t=>this.textContent=fmtM(i(t));});
 }
 function donut(rows){
-  const w=W("donut"), h=280, r=Math.min(w,h)/2-10;
+  const w=W("donut"), h=270, r=Math.min(w,h)/2-10;
   const data=[{k:"Ad",v:M(rows.filter(r=>r.src==="Ad")),c:"var(--ad)"},{k:"Organic",v:M(rows.filter(r=>r.src==="Organic")),c:"var(--org)"}], tot=d3.sum(data,d=>d.v);
   const svg=d3.select("#donut").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
   const g=svg.selectAll("g.d").data([0]).join("g").attr("class","d").attr("transform",`translate(${w/2},${h/2})`);
-  const arc=d3.arc().innerRadius(r*.68).outerRadius(r).cornerRadius(6).padAngle(.02), pie=d3.pie().value(d=>d.v).sort(null);
+  const arc=d3.arc().innerRadius(r*.66).outerRadius(r).cornerRadius(6).padAngle(.02), arcH=d3.arc().innerRadius(r*.66).outerRadius(r+8).cornerRadius(6).padAngle(.02), pie=d3.pie().value(d=>d.v).sort(null);
   g.selectAll("path").data(pie(data),d=>d.data.k).join(e=>e.append("path").each(function(){this._c={startAngle:0,endAngle:0};}))
     .attr("fill",d=>d.data.c).attr("stroke","var(--card)").attr("stroke-width",2)
-    .on("mousemove",(e,d)=>showTip(e,d.data.k,[[mLabel(),fmtM(d.data.v)],["Share",pct(tot?d.data.v/tot:0)]])).on("mouseleave",hideTip)
-    .transition().duration(1200).ease(d3.easeCubicOut).attrTween("d",function(d){const i=d3.interpolate(this._c,d);this._c=i(1);return t=>arc(i(t));});
-  const ad=tot?data[0].v/tot:0;
-  g.selectAll("text.big").data([0]).join("text").attr("class","big").attr("text-anchor","middle").attr("dy","-.05em").style("font",`800 ${r*.36}px Unbounded`).style("fill","var(--ink)").text(pct(ad));
+    .on("mousemove",(e,d)=>showTip(e,d.data.k,[[mLabel(),fmtM(d.data.v)],["Share",pct(tot?d.data.v/tot:0)]]))
+    .on("mouseenter",function(e,d){d3.select(this).transition().duration(250).attr("d",arcH(d));})
+    .on("mouseleave",function(e,d){hideTip();d3.select(this).transition().duration(300).attr("d",arc(d));})
+    .transition().duration(RM?0:1600).ease(d3.easeBounceOut).attrTween("d",function(d){const i=d3.interpolate(this._c,d);this._c=i(1);return t=>arc(i(t));});
+  const ad=tot?data[0].v/tot:0, big=g.selectAll("text.big").data([0]).join("text").attr("class","big").attr("text-anchor","middle").attr("dy","-.05em").style("font",`800 ${r*.36}px Unbounded`).style("fill","var(--red)");
+  big.transition().duration(RM?0:1600).tween("t",function(){const i=d3.interpolate(this._v||0,ad);this._v=ad;return t=>this.textContent=pct(i(t));});
   g.selectAll("text.sm").data([0]).join("text").attr("class","sm").attr("text-anchor","middle").attr("dy","1.6em").style("font","600 13px DM Sans").text("from ads");
 }
 
@@ -395,39 +517,41 @@ function donut(rows){
 function status(rows){
   const w=W("status"), h=74, by=d3.rollup(rows,v=>v.length,r=>r.stat), tot=rows.length||1;
   const keys=STATUS.map(s=>s[0]).concat([...by.keys()].filter(k=>!STC[k]));
-  let acc=0; const data=keys.filter(k=>by.get(k)).map(k=>{const v=by.get(k);const d={k,v,x0:acc/tot,x1:(acc+v)/tot,c:STC[k]?STC[k][2]:"#8a7a6a",l:STC[k]?STC[k][1]:k};acc+=v;return d;});
+  let acc=0; const data=keys.filter(k=>by.get(k)).map(k=>{const v=by.get(k);const d={k,v,x0:acc/tot,x1:(acc+v)/tot,c:STC[k]?STC[k][2]:"#8a7a6a",tc:STC[k]?STC[k][3]:"#fff",l:STC[k]?STC[k][1]:k};acc+=v;return d;});
   document.getElementById("statLegend").innerHTML=data.map(d=>`<span><i style="background:${d.c}"></i>${d.l} · <b style="color:var(--ink)">${d.v}</b> (${pct(d.v/tot)})</span>`).join("");
   const x=d3.scaleLinear([0,1],[0,w]);
   const svg=d3.select("#status").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
   svg.selectAll("rect").data(data,d=>d.k).join(e=>e.append("rect").attr("y",6).attr("height",44).attr("rx",6).attr("x",0).attr("width",0))
     .attr("fill",d=>d.c).attr("stroke","var(--card)").attr("stroke-width",2)
-    .on("mousemove",(e,d)=>showTip(e,d.l,[["Orders",d.v],["Share",pct(d.v/tot)],["Value",inr(d3.sum(rows.filter(r=>r.stat===d.k),r=>r.val))]])).on("mouseleave",hideTip)
-    .transition().duration(1100).delay((d,i)=>i*90).ease(d3.easeCubicOut).attr("x",d=>x(d.x0)).attr("width",d=>Math.max(0,x(d.x1)-x(d.x0)));
-  svg.selectAll("text").data(data.filter(d=>x(d.x1)-x(d.x0)>46),d=>d.k).join("text").attr("y",28).attr("dy",".35em").attr("text-anchor","middle").style("fill","#2b1d16").style("font","700 13px Unbounded")
-    .attr("x",d=>x((d.x0+d.x1)/2)).text(d=>pct(d.v/tot));
+    .on("mousemove",(e,d)=>showTip(e,d.l,[["Orders",d.v],["Share",pct(d.v/tot)],["Value",inr(d3.sum(rows.filter(r=>r.stat===d.k),r=>r.val))]]))
+    .on("mouseenter",function(){d3.select(this).transition().duration(200).attr("y",0).attr("height",56);})
+    .on("mouseleave",function(){hideTip();d3.select(this).transition().duration(300).attr("y",6).attr("height",44);})
+    .transition().duration(RM?0:1300).delay((d,i)=>i*160).ease(d3.easeElasticOut.amplitude(1).period(.6)).attr("x",d=>x(d.x0)).attr("width",d=>Math.max(0,x(d.x1)-x(d.x0)));
+  svg.selectAll("text").data(data.filter(d=>x(d.x1)-x(d.x0)>46),d=>d.k).join("text").attr("y",28).attr("dy",".35em").attr("text-anchor","middle").style("font","700 13px Unbounded").style("pointer-events","none")
+    .style("fill",d=>d.tc).attr("x",d=>x((d.x0+d.x1)/2)).style("opacity",0).text(d=>pct(d.v/tot)).transition().delay(900).duration(500).style("opacity",1);
 }
 
 /* SKU */
 function sku(rows){
   const by=d3.rollups(rows,M,r=>r.sku).sort((a,b)=>b[1]-a[1]), tot=d3.sum(by,d=>d[1]);
-  hbars("sku",by.map(([k,v])=>({k,v,label:`${k} · ${nm(k)}`,extra:"  ·  "+pct(tot?v/tot:0),color:k==="RE22-G"?"var(--yel)":"var(--gold)"})),{lw:Math.min(230,W("sku")*.42),rh:32,
+  hbars("sku",by.map(([k,v],i)=>({k,v,label:`${k} · ${nm(k)}`,extra:"  ·  "+pct(tot?v/tot:0),color:i===0?"var(--red)":"#c98a8f"})),{lw:Math.min(230,W("sku")*.42),rh:32,
     tip:d=>{const rs=rows.filter(r=>r.sku===d.k);return[["Orders",rs.length],["Value",inr(d3.sum(rs,r=>r.val))],["Price",[...new Set(rs.map(r=>"₹"+r.price))].join(", ")],["Cancelled",rs.filter(r=>r.stat==="CANCELLED").length],["From ads",pct(rs.filter(r=>r.src==="Ad").length/rs.length)]]}});
 }
 function cancel(rows){
   const all=rowsF({stat:true});
   const data=d3.rollups(all,v=>({n:v.length,c:v.filter(r=>r.stat==="CANCELLED").length}),r=>r.sku).map(([k,o])=>({k,...o,r:o.c/o.n})).sort((a,b)=>b.r-a.r||b.n-a.n);
   const avg=all.length?all.filter(r=>r.stat==="CANCELLED").length/all.length:0;
-  const w=W("cancel"), rh=30, m={l:74,r:46,t:20}, h=m.t+data.length*rh+10, x=d3.scaleLinear([0,Math.max(.5,d3.max(data,d=>d.r)||0)],[m.l,w-m.r]), rs=d3.scaleSqrt([0,d3.max(data,d=>d.n)||1],[4,12]);
+  const w=W("cancel"), rh=30, m={l:74,r:56,t:20}, h=m.t+data.length*rh+10, x=d3.scaleLinear([0,Math.max(.5,d3.max(data,d=>d.r)||0)],[m.l,w-m.r]), rs=d3.scaleSqrt([0,d3.max(data,d=>d.n)||1],[4,12]);
   const svg=d3.select("#cancel").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
   svg.selectAll("g.gridl").data([0]).join("g").attr("class","gridl").attr("transform",`translate(0,${m.t})`).call(d3.axisTop(x).ticks(4).tickFormat(d3.format(".0%")).tickSize(-(h-m.t))).call(g=>g.selectAll("text").attr("dy","-.3em"));
-  svg.selectAll("line.avg").data([avg]).join("line").attr("class","avg").attr("y1",m.t).attr("y2",h).attr("stroke","var(--yel)").attr("stroke-dasharray","5 4").attr("stroke-width",1.5).transition(T()).attr("x1",x).attr("x2",x);
+  svg.selectAll("line.avg").data([avg]).join("line").attr("class","avg").attr("y1",m.t).attr("y2",h).attr("stroke","var(--ink)").attr("stroke-dasharray","5 4").attr("stroke-width",1.5).transition(T2()).attr("x1",x).attr("x2",x);
   const g=svg.selectAll("g.r").data(data,d=>d.k).join(e=>{const g=e.append("g").attr("class","r");g.append("text").attr("class","lab").attr("x",0).attr("dy",".35em");g.append("line").attr("stroke-width",2).attr("x1",m.l).attr("x2",m.l);g.append("circle").attr("cx",m.l).attr("r",0);g.append("text").attr("class","val").attr("dy",".35em").attr("x",m.l);g.append("rect").attr("class","hit").attr("fill","transparent");return g;});
-  g.attr("transform",(d,i)=>`translate(0,${m.t+rh*i+rh/2})`);
+  g.transition(T2()).attr("transform",(d,i)=>`translate(0,${m.t+rh*i+rh/2})`);
   g.select("text.lab").text(d=>d.k);
   const col=d=>d.r>avg*1.4&&d.n>=3?"var(--bad)":d.r>avg?"var(--pend)":"var(--ok)";
-  g.select("line").attr("stroke",col).transition(T()).attr("x2",d=>x(d.r));
-  g.select("circle").attr("fill",col).attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).attr("cx",d=>x(d.r)).attr("r",d=>rs(d.n));
-  g.select("text.val").transition(T()).attr("x",d=>x(d.r)+rs(d.n)+6).text(d=>`${pct(d.r)} (${d.c}/${d.n})`);
+  g.select("line").attr("stroke",col).transition(T()).delay((d,i)=>i*60).attr("x2",d=>x(d.r));
+  g.select("circle").attr("fill",col).attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).delay((d,i)=>i*60).attr("cx",d=>x(d.r)).attr("r",d=>rs(d.n));
+  g.select("text.val").transition(T2()).delay((d,i)=>i*60).attr("x",d=>x(d.r)+rs(d.n)+6).text(d=>`${pct(d.r)} (${d.c}/${d.n})`);
   g.select("rect.hit").attr("y",-rh/2).attr("width",w).attr("height",rh).on("mousemove",(e,d)=>showTip(e,`${d.k} · ${nm(d.k)}`,[["Orders",d.n],["Cancelled",d.c],["Cancel rate",pct(d.r)],["Overall average",pct(avg)]])).on("mouseleave",hideTip);
 }
 function price(rows){
@@ -435,27 +559,28 @@ function price(rows){
   const w=W("price"), h=300, m={t:20,r:30,b:40,l:44};
   const x=d3.scaleLinear([0,(d3.max(data,d=>d.p)||100)*1.1],[m.l,w-m.r]).nice(), y=d3.scaleLog([.8,(d3.max(data,d=>d.n)||1)*1.6],[h-m.b,m.t]), r=d3.scaleSqrt([0,d3.max(data,d=>d.val)||1],[5,34]);
   const svg=d3.select("#price").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
-  svg.selectAll("g.gx").data([0]).join("g").attr("class","gridl gx").attr("transform",`translate(0,${h-m.b})`).transition(T()).call(d3.axisBottom(x).ticks(6).tickFormat(v=>"₹"+v).tickSize(-(h-m.t-m.b)));
-  svg.selectAll("g.gy").data([0]).join("g").attr("class","gridl gy").attr("transform",`translate(${m.l},0)`).transition(T()).call(d3.axisLeft(y).tickValues([1,2,5,10,20,50,100,200,500].filter(v=>v<y.domain()[1])).tickFormat(d3.format("d")).tickSize(-(w-m.l-m.r)));
+  svg.selectAll("g.gx").data([0]).join("g").attr("class","gridl gx").attr("transform",`translate(0,${h-m.b})`).transition(T2()).call(d3.axisBottom(x).ticks(6).tickFormat(v=>"₹"+v).tickSize(-(h-m.t-m.b)));
+  svg.selectAll("g.gy").data([0]).join("g").attr("class","gridl gy").attr("transform",`translate(${m.l},0)`).transition(T2()).call(d3.axisLeft(y).tickValues([1,2,5,10,20,50,100,200,500].filter(v=>v<y.domain()[1])).tickFormat(d3.format("d")).tickSize(-(w-m.l-m.r)));
   svg.selectAll("text.xl").data([0]).join("text").attr("class","xl").attr("x",w-m.r).attr("y",h-6).attr("text-anchor","end").text("Price per piece →");
   svg.selectAll("text.yl").data([0]).join("text").attr("class","yl").attr("x",m.l-36).attr("y",m.t-6).text("Orders (log scale)");
+  const col=k=>k.startsWith("RB")?"var(--org)":k.startsWith("RP")?"#e3aeb0":"var(--red)";
   const g=svg.selectAll("g.b").data(data,d=>d.k).join(e=>{const g=e.append("g").attr("class","b").attr("transform",`translate(${m.l},${h-m.b})`);g.append("circle").attr("r",0);g.append("text").attr("class","lab").attr("text-anchor","middle").style("font-weight",700).style("font-size","11px");return g;});
   g.on("mousemove",(e,d)=>showTip(e,`${d.k} · ${nm(d.k)}`,[["Price","₹"+Math.round(d.p)],["Orders",d.n],["Value",inr(d.val)]])).on("mouseleave",hideTip)
-   .transition(T()).delay((d,i)=>i*60).attr("transform",d=>`translate(${x(d.p)},${y(Math.max(1,d.n))})`);
-  g.select("circle").attr("fill",d=>d.k.startsWith("RB")?"var(--org)":d.k.startsWith("RP")?"#e6d3b3":"var(--gold)").attr("fill-opacity",.78).attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).attr("r",d=>r(d.val));
+   .transition().duration(RM?0:1400).delay((d,i)=>i*90).ease(d3.easeBounceOut).attr("transform",d=>`translate(${x(d.p)},${y(Math.max(1,d.n))})`);
+  g.select("circle").attr("fill",d=>col(d.k)).attr("fill-opacity",.82).attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).attr("r",d=>r(d.val));
   g.select("text").attr("dy",d=>-r(d.val)-6).text(d=>d.k);
-  d3.select("#price").selectAll("div.legend").data([0]).join("div").attr("class","legend").style("margin-top","8px").html(`<span><i style="background:var(--gold)"></i>Earrings (RE)</span><span><i style="background:var(--org)"></i>Bracelets (RB)</span><span><i style="background:#e6d3b3"></i>Pendants (RP)</span>`);
+  d3.select("#price").selectAll("div.legend").data([0]).join("div").attr("class","legend").style("margin-top","8px").html(`<span><i style="background:var(--red)"></i>Earrings (RE)</span><span><i style="background:var(--org)"></i>Bracelets (RB)</span><span><i style="background:#e3aeb0"></i>Pendants (RP)</span>`);
 }
 function adsku(rows){
   const data=d3.rollups(rows,v=>({n:v.length,a:v.filter(r=>r.src==="Ad").length}),r=>r.sku).map(([k,o])=>({k,...o,s:o.a/o.n})).sort((a,b)=>b.n-a.n);
   const w=W("adsku"), rh=28, lw=80, h=data.length*rh, x=d3.scaleLinear([0,1],[lw,w-50]);
   const svg=d3.select("#adsku").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
-  const g=svg.selectAll("g.r").data(data,d=>d.k).join(e=>{const g=e.append("g").attr("class","r");g.append("text").attr("class","lab").attr("y",rh/2).attr("dy",".35em");g.append("rect").attr("class","o").attr("y",5).attr("height",rh-10).attr("rx",4);g.append("rect").attr("class","a").attr("y",5).attr("height",rh-10).attr("rx",4).attr("x",lw).attr("width",0);g.append("text").attr("class","val").attr("y",rh/2).attr("dy",".35em");return g;});
+  const g=svg.selectAll("g.r").data(data,d=>d.k).join(e=>{const g=e.append("g").attr("class","r");g.append("text").attr("class","lab").attr("y",rh/2).attr("dy",".35em");g.append("rect").attr("class","o").attr("y",5).attr("height",rh-10).attr("rx",4).attr("x",lw).attr("width",0);g.append("rect").attr("class","a").attr("y",5).attr("height",rh-10).attr("rx",4).attr("x",lw).attr("width",0);g.append("text").attr("class","val").attr("y",rh/2).attr("dy",".35em");return g;});
   g.attr("transform",(d,i)=>`translate(0,${i*rh})`);
   g.select("text.lab").text(d=>d.k);
-  g.select("rect.o").attr("x",lw).attr("width",x(1)-lw).attr("fill","var(--org)");
-  g.select("rect.a").attr("fill","var(--ad)").attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).attr("width",d=>x(d.s)-lw);
-  g.select("text.val").attr("x",x(1)+8).text(d=>pct(d.s));
+  g.select("rect.o").attr("fill","var(--org)").transition(T2()).delay((d,i)=>i*50).attr("width",x(1)-lw);
+  g.select("rect.a").attr("fill","var(--ad)").attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).delay((d,i)=>200+i*70).attr("width",d=>x(d.s)-lw);
+  g.select("text.val").attr("x",x(1)+8).transition(T2()).delay((d,i)=>i*70).tween("t",function(d){const i=d3.interpolate(this._v||0,d.s);this._v=d.s;return t=>this.textContent=pct(i(t));});
   g.on("mousemove",(e,d)=>showTip(e,`${d.k} · ${nm(d.k)}`,[["Ad orders",d.a],["Organic",d.n-d.a],["Ad share",pct(d.s)]])).on("mouseleave",hideTip);
 }
 function matrix(rows){
@@ -467,11 +592,77 @@ function matrix(rows){
   svg.selectAll("text.ch").data(skus,d=>d).join("text").attr("class","ch lab").attr("text-anchor","middle").attr("y",16).style("font-weight",700).attr("x",(d,i)=>lw+i*cw+cw/2).text(d=>d);
   svg.selectAll("text.rh").data(sts,d=>d).join("text").attr("class","rh lab").attr("x",0).attr("dy",".35em").attr("y",(d,i)=>30+i*ch+ch/2).text(d=>d.length>20?d.slice(0,19)+"…":d);
   const cells=sts.flatMap((s,i)=>skus.map((k,j)=>({s,k,i,j,v:(by.get(s)&&by.get(s).get(k))||0})));
-  const c=svg.selectAll("g.cell").data(cells,d=>d.s+d.k).join(e=>{const g=e.append("g").attr("class","cell");g.append("rect").attr("rx",6);g.append("text").attr("text-anchor","middle").attr("dy",".35em").style("font-weight",700);return g;});
+  const c=svg.selectAll("g.cell").data(cells,d=>d.s+d.k).join(e=>{const g=e.append("g").attr("class","cell");g.append("rect").attr("rx",6);g.append("text").attr("text-anchor","middle").attr("dy",".35em").style("font-weight",700);return g;},u=>u,x=>x.remove());
   c.attr("transform",d=>`translate(${lw+d.j*cw},${30+d.i*ch})`);
-  c.select("rect").attr("width",cw-3).attr("height",ch-3).attr("fill","#1d1510").transition().duration(700).delay(d=>(d.i+d.j)*25).attr("fill",d=>d.v?seq(Math.sqrt(d.v/(max||1))):"#1d1510");
-  c.select("text").attr("x",(cw-3)/2).attr("y",(ch-3)/2).text(d=>d.v?(F.metric==="orders"?d.v:"₹"+d3.format("~s")(d.v)):"").style("fill",d=>d.v/max>.45?"#2b1d16":"#f4ece1").style("font-size","12px");
+  c.select("rect").attr("width",cw-3).attr("height",ch-3).attr("fill",EMPTY).attr("opacity",0).transition().duration(RM?0:600).delay(d=>RM?0:(d.i+d.j)*35).attr("opacity",1).attr("fill",d=>d.v?seq(.15+.85*Math.sqrt(d.v/(max||1))):EMPTY);
+  c.select("text").attr("x",(cw-3)/2).attr("y",(ch-3)/2).text(d=>d.v?(F.metric==="orders"?d.v:"₹"+d3.format("~s")(d.v)):"").style("fill",d=>d.v/max>.38?"#fff":"#2a1215").style("font-size","12px")
+    .style("opacity",0).transition().delay(d=>RM?0:(d.i+d.j)*35+300).style("opacity",1);
   c.on("mousemove",(e,d)=>showTip(e,`${d.s} · ${d.k}`,[["Product",nm(d.k)],[mLabel(),fmtM(d.v)]])).on("mouseleave",hideTip);
+}
+
+/* ---------- bell curves ---------- */
+const pdf=(x,mu,sd)=>Math.exp(-.5*((x-mu)/sd)**2)/(sd*Math.sqrt(2*Math.PI));
+function drawPath(sel,len=2000){sel.attr("stroke-dasharray",len).attr("stroke-dashoffset",len).transition().duration(RM?0:2000).delay(RM?0:500).ease(d3.easeCubicInOut).attr("stroke-dashoffset",0);}
+function bell1(rows){
+  const box=d3.select("#bell1"), vals=rows.map(r=>r.price);
+  if(vals.length<3){box.html(`<p class="q">Need at least 3 orders for a bell curve.</p>`);d3.select("#bell1n").html("");return;}
+  const mu=d3.mean(vals), sd=d3.deviation(vals)||1, n=vals.length;
+  const step=[10,20,25,50,100,200,500].find(s=>(d3.max(vals)-d3.min(vals))/s<=14)||1000;
+  const lo=Math.max(0,Math.floor(Math.min(d3.min(vals),mu-2.5*sd)/step)*step), hi=Math.ceil(Math.max(d3.max(vals)+step,mu+2.5*sd)/step)*step;
+  const bins=d3.bin().domain([lo,hi]).thresholds(d3.range(lo,hi+step,step))(vals);
+  const w=W("bell1"), h=300, m={t:30,r:16,b:38,l:40};
+  const x=d3.scaleLinear([lo,hi],[m.l,w-m.r]), curve=d3.range(lo,hi,(hi-lo)/160).concat([hi]).map(v=>[v,n*step*pdf(v,mu,sd)]);
+  const y=d3.scaleLinear([0,Math.max(d3.max(bins,b=>b.length),d3.max(curve,c=>c[1]))*1.15],[h-m.b,m.t]).nice();
+  box.selectAll("p").remove();
+  const svg=box.selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h); svg.selectAll("*").remove();
+  svg.append("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)));
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(Math.min(8,(hi-lo)/step)).tickFormat(v=>"₹"+v).tickSize(4));
+  const band=svg.append("rect").attr("x",x(Math.max(lo,mu-sd))).attr("y",m.t).attr("height",h-m.t-m.b).attr("width",0).attr("fill","var(--pale)").attr("opacity",.8);
+  band.transition().delay(RM?0:1800).duration(RM?0:900).ease(d3.easeCubicOut).attr("width",x(Math.min(hi,mu+sd))-x(Math.max(lo,mu-sd)));
+  svg.append("g").selectAll("rect").data(bins).join("rect").attr("x",b=>x(b.x0)+1.5).attr("width",b=>Math.max(0,x(b.x1)-x(b.x0)-3)).attr("rx",4).attr("fill","#c98a8f").attr("y",h-m.b).attr("height",0)
+    .on("mousemove",(e,b)=>showTip(e,`₹${b.x0}–₹${b.x1}`,[["Orders",b.length],["Share",pct(b.length/n)]])).on("mouseleave",hideTip)
+    .transition().duration(RM?0:900).delay((b,i)=>RM?0:i*45).ease(d3.easeBackOut.overshoot(1.6)).attr("y",b=>y(b.length)).attr("height",b=>h-m.b-y(b.length));
+  const area=d3.area().x(d=>x(d[0])).y0(h-m.b).y1(d=>y(d[1])).curve(d3.curveBasis), line=d3.line().x(d=>x(d[0])).y(d=>y(d[1])).curve(d3.curveBasis);
+  svg.append("path").datum(curve).attr("d",area).attr("fill","var(--red)").attr("opacity",0).style("pointer-events","none").transition().delay(RM?0:2200).duration(800).attr("opacity",.08);
+  svg.append("path").datum(curve).attr("d",line).attr("fill","none").attr("stroke","var(--red)").attr("stroke-width",3).style("pointer-events","none").call(drawPath,3000);
+  const ml=svg.append("g").attr("transform",`translate(${x(mu)},0)`).style("opacity",0);
+  ml.append("line").attr("y1",m.t-6).attr("y2",h-m.b).attr("stroke","var(--ink)").attr("stroke-dasharray","4 4").attr("stroke-width",1.5);
+  ml.append("text").attr("y",m.t-12).attr("text-anchor","middle").attr("class","val").style("font","700 12px Unbounded").text(`avg ${inr(mu)}`);
+  ml.transition().delay(RM?0:2400).duration(600).style("opacity",1);
+  const inBand=vals.filter(v=>v>=mu-sd&&v<=mu+sd).length/n, median=d3.median(vals), skew=d3.mean(vals,v=>((v-mu)/sd)**3);
+  d3.select("#bell1n").html(`<div><b>${inr(mu)}</b>average order</div><div><b>±${inr(sd)}</b>one step (σ)</div><div><b>${pct(inBand)}</b>of orders sit between ${inr(Math.max(0,mu-sd))} and ${inr(mu+sd)}</div><div><b>${inr(median)}</b>middle order (median)</div>`
+    +`<div style="flex-basis:100%"><b style="display:inline;font-size:13px">Read it simply:</b> ${skew>0.5?`The bell leans left with a long tail on the right. Most buyers pick cheap pieces, and a few buy the ₹200+ pieces. That tail is where order value can grow.`:skew<-0.5?`The bell leans right. Most buyers pick the higher-priced pieces.`:`Orders are spread fairly evenly around the average.`}</div>`);
+}
+function bell2(rows){
+  const box=d3.select("#bell2"), byS=d3.rollups(rows,M,r=>r.state).map(([k,v])=>({k,v}));
+  if(byS.length<3){box.html(`<p class="q">Need at least 3 states for a bell curve.</p>`);d3.select("#bell2n").html("");return;}
+  const vals=byS.map(d=>d.v), mu=d3.mean(vals), sd=d3.deviation(vals)||1;
+  byS.forEach(d=>d.z=(d.v-mu)/sd);
+  const w=W("bell2"), h=300, m={t:24,r:20,b:38,l:20};
+  const lo=0, hi=Math.max(d3.max(vals)*1.05,mu+3*sd);
+  const x=d3.scaleLinear([lo,hi],[m.l,w-m.r]), curve=d3.range(lo,hi,(hi-lo)/160).concat([hi]).map(v=>[v,pdf(v,mu,sd)]);
+  const y=d3.scaleLinear([0,d3.max(curve,c=>c[1])*1.25],[h-m.b,m.t]);
+  box.selectAll("p").remove();
+  const svg=box.selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h); svg.selectAll("*").remove();
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(v=>F.metric==="orders"?d3.format("~d")(v):"₹"+d3.format("~s")(v)).tickSize(4));
+  [[-1,1,"var(--pale)"]].forEach(([a,b,c])=>svg.append("rect").attr("x",x(Math.max(0,mu+a*sd))).attr("y",m.t).attr("height",h-m.t-m.b).attr("width",0).attr("fill",c).attr("opacity",.8)
+    .transition().delay(RM?0:1600).duration(RM?0:900).attr("width",x(mu+b*sd)-x(Math.max(0,mu+a*sd))));
+  const area=d3.area().x(d=>x(d[0])).y0(h-m.b).y1(d=>y(d[1])).curve(d3.curveBasis), line=d3.line().x(d=>x(d[0])).y(d=>y(d[1])).curve(d3.curveBasis);
+  svg.append("path").datum(curve).attr("d",area).attr("fill","var(--red)").attr("opacity",0).transition().delay(RM?0:2000).duration(800).attr("opacity",.07);
+  svg.append("path").datum(curve).attr("d",line).attr("fill","none").attr("stroke","var(--red)").attr("stroke-width",3).call(drawPath,3000);
+  svg.append("line").attr("x1",x(mu)).attr("x2",x(mu)).attr("y1",m.t).attr("y2",h-m.b).attr("stroke","var(--ink)").attr("stroke-dasharray","4 4").style("opacity",0).transition().delay(RM?0:2200).style("opacity",1);
+  svg.append("text").attr("x",x(mu)).attr("y",m.t-8).attr("text-anchor","middle").attr("class","val").style("font","700 12px Unbounded").text(`avg ${fmtM(mu)}`).style("opacity",0).transition().delay(RM?0:2200).style("opacity",1);
+  // stacked dots per value
+  const r=7, stack={}; byS.sort((a,b)=>a.v-b.v).forEach(d=>{const key=Math.round(x(d.v)/(r*2));d.lvl=stack[key]=(stack[key]??-1)+1;});
+  const star=d=>d.z>=1;
+  const dots=svg.append("g").selectAll("g").data(byS).join("g").attr("transform",d=>`translate(${x(d.v)},${m.t-20})`).style("opacity",0);
+  dots.append("circle").attr("r",r).attr("fill",d=>star(d)?"var(--red)":"var(--org)").attr("stroke","var(--card)").attr("stroke-width",2);
+  dots.filter(star).append("text").attr("text-anchor","middle").attr("y",d=>-r-6).attr("class","val").style("font-size","11px").text(d=>STATE_BY[norm(d.k)]?.[0]||d.k.slice(0,3));
+  dots.on("mousemove",(e,d)=>showTip(e,d.k,[[mLabel(),fmtM(d.v)],["vs average",`${d.z>=0?"+":""}${d.z.toFixed(1)} steps`],["Verdict",d.z>=1?"★ Star state":d.z<=-0.5?"Below normal":"Normal"]])).on("mouseleave",hideTip);
+  dots.transition().delay((d,i)=>RM?0:2600+i*70).duration(RM?0:900).ease(d3.easeBounceOut).style("opacity",1).attr("transform",d=>`translate(${x(d.v)},${h-m.b-r-2-d.lvl*(r*2+1)})`);
+  const stars=byS.filter(star).sort((a,b)=>b.v-a.v);
+  d3.select("#bell2n").html(`<div><b>${fmtM(mu)}</b>average per state</div><div><b>±${fmtM(sd)}</b>one step (σ)</div><div><b>${stars.length}</b>star states (1+ step above)</div>`
+    +`<div style="flex-basis:100%"><b style="display:inline;font-size:13px">Read it simply:</b> ${stars.length?`${stars.map(s=>s.k).join(", ")} sell well above a normal state. Spend more ads there first. Most other states sit on the left, so there is a lot of room to grow them.`:`No state stands far above the rest yet.`}</div>`);
 }
 
 /* insights */
@@ -494,7 +685,7 @@ function insights(rows){
     ["Ads are the engine",`<b>${pct(adN/n)}</b> of orders came through Meesho ads. Only ${n-adN} orders (${pct(1-adN/n)}) came on their own.`,
      `If ads stop, sales mostly stop. Track ad spend against these orders every day (ROAS: sales ÷ ad spend). Build organic pull with better photos, more reviews and keyword-rich titles.`],
     [`${reg[0][0]} India is the stronghold`,`<b>${reg[0][0]}</b> India gives ${pct(reg[0][1]/n)} of orders. Top states are ${top4.map(d=>`${d[0]} (${d[1]})`).join(", ")}, which together make ${pct(top4s)}.`,
-     `Use regional ad targeting and creatives in these states first. For later Blinkit planning, these cities show where RIGA already has a pull.`],
+     `Use regional ad targeting and creatives in these states first. For later Blinkit planning, these cities show where Riga already has a pull.`],
     [restN&&restC/restN>h.c/h.n?"Cancellations are hitting the side SKUs":"Cancellations to watch",`Overall <b>${pct(cr)}</b> of orders got cancelled (${canc}). ${hk} cancels at ${pct(h.c/h.n)}, while the other SKUs cancel at <b>${pct(restN?restC/restN:0)}</b>.${worst?` The worst is ${worst[0]} at ${pct(worst[1])} (${worst[2].c} of ${worst[2].n}).`:""}`,
      `Check the listings with the most cancellations${worst?` (start with ${worst[0]})`:""}: do the photos match the product, are the size and length clear, and is delivery time long? Customers cancel when they doubt.`],
     ["Higher prices still sell",`SKUs priced ₹200 and above brought ${hiN} orders and <b>${inr(hiV)}</b>, which is ${pct(hiV/val)} of value from ${pct(hiN/n)} of orders.`,
@@ -502,7 +693,8 @@ function insights(rows){
     ["Fresh orders waiting",`${pendLast} orders from the latest day are still <b>pending</b>. These are new orders that are not packed yet.`,
      `Pack and hand over fast. Quick dispatch keeps cancellations low and helps Meesho rank your listings higher.`]
   ];
-  el.innerHTML=cards.map(c=>`<div class="insc"><div class="t">${c[0]}</div><p>${c[1]}</p><div class="do"><b>Do this →</b> ${c[2]}</div></div>`).join("");
+  el.innerHTML=cards.map((c,i)=>`<div class="insc reveal" style="transition-delay:${i*0.12}s"><div class="t">${c[0]}</div><p>${c[1]}</p><div class="do"><b>Do this →</b> ${c[2]}</div></div>`).join("");
+  el.querySelectorAll(".insc").forEach(x=>io.observe(x));
 }
 
 /* tables */
@@ -513,11 +705,17 @@ function tables(rows){
   document.getElementById("tblState").innerHTML=`<table><thead><tr><th>State</th><th>Region</th><th class="n">Orders</th><th class="n">Value</th><th class="n">Cancelled</th></tr></thead><tbody>${st.map(d=>`<tr><td><b>${d.k}</b></td><td>${d.reg}</td><td class="n">${d.n}</td><td class="n">${inr(d.val)}</td><td class="n">${d.c}</td></tr>`).join("")}</tbody></table>`;
 }
 
+/* charts draw when scrolled into view, so the animation is seen */
+const seen=new Set();
+const CHARTS={map:r=>{map(r);regions(r);states(r);},daily,donut,status:()=>status(rowsF()),sku,cancel,price,adsku,matrix,bell1,bell2};
+function drawChart(id){const r=rowsF();CHARTS[id](r);}
 function render(){
   const rows=rowsF();
-  kpis(rows); map(rows); regions(rows); states(rows); daily(rows); donut(rows); status(rowsF({stat:true}).filter(r=>F.stat==="all"||r.stat!=="CANCELLED"));
-  sku(rows); cancel(rows); price(rows); adsku(rows); matrix(rows); insights(rows); tables(rows);
+  kpis(rows); insights(rows); tables(rows);
+  Object.keys(CHARTS).forEach(id=>{if(seen.has(id)||RM)drawChart(id);});
 }
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}}),{threshold:.12});
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const id=e.target.id;cio.unobserve(e.target);if(!seen.has(id)){seen.add(id);setTimeout(()=>drawChart(id),250);}}}),{threshold:.2});
 
 /* CSV upload */
 function parseCSV(s){const rows=[];let row=[],f="",q=false;s=s.replace(/^﻿/,"");for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}else if(c==='"')q=true;else if(c===","){row.push(f);f="";}else if(c==="\n"){row.push(f);rows.push(row);row=[];f="";}else if(c!=="\r")f+=c;}if(f!==""||row.length){row.push(f);rows.push(row);}return rows;}
@@ -532,10 +730,9 @@ document.getElementById("file").addEventListener("change",e=>{
   rd.readAsText(file);
 });
 
-/* scroll reveal + resize */
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}}),{threshold:.12});
 document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
-let rt; addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,250);});
+Object.keys(CHARTS).forEach(id=>cio.observe(document.getElementById(id)));
+let rt,lw=innerWidth; addEventListener("resize",()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(render,250);});
 load(DEFAULT_ROWS,DEFAULT_LABEL);
 </script>
 </body>
