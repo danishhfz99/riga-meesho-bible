@@ -144,6 +144,14 @@ details summary{cursor:pointer;font:600 14px Unbounded;color:var(--red);padding:
 footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
 .gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 24px;font-size:14px;color:var(--mute)}
 .gloss b{color:var(--ink)}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:18px}
+.catc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;gap:18px;align-items:center;transition:transform .4s cubic-bezier(.2,1.4,.4,1),box-shadow .4s;opacity:0;transform:translateY(30px) rotate(-1deg)}
+.catc.in{opacity:1;transform:none;transition:opacity .8s,transform .8s cubic-bezier(.2,1.4,.4,1),box-shadow .4s}
+.catc:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 18px 40px #9e303926}
+.catc h4{font:800 18px Unbounded;margin:0 0 6px}
+.catc .s{font-size:13.5px;color:var(--mute);line-height:1.7}
+.catc .s b{color:var(--ink)}
+.catc svg{flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal,.kpi,h1 .ch,.month .ch,.eyebrow,.meta{opacity:1!important;transform:none!important;filter:none!important}.month path{stroke-dashoffset:0}}
 </style>
 </head>
@@ -154,18 +162,19 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
 <header class="hero">
   <canvas id="fx" aria-hidden="true"></canvas>
   <div class="seal" aria-hidden="true">
-    <svg viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath href="#cp" textLength="480" lengthAdjust="spacing">RIGA · MEESHO · SNAPSHOT · NOVEMBER · </textPath></text></svg>
+    <svg viewBox="0 0 200 200"><defs><path id="cp" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0"/></defs><text><textPath id="sealTxt" href="#cp" textLength="480" lengthAdjust="spacing">RIGA · MEESHO · SNAPSHOT · DECEMBER · </textPath></text></svg>
     <div class="core" id="sealNum">0</div>
   </div>
   <div class="eyebrow">RIGA · Meesho · Sales Intelligence</div>
   <h1 id="title" aria-label="Meesho Snapshot - Riga"></h1>
-  <div class="month" aria-label="November"><span id="month"></span><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2,14 C60,2 120,18 180,8 S270,4 298,12"/></svg></div>
+  <div class="month" id="monthWrap" aria-label="December"><span id="month"></span><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2,14 C60,2 120,18 180,8 S270,4 298,12"/></svg></div>
   <div class="meta" id="period"></div>
 </header>
 <div class="ticker" aria-hidden="true"><div class="tr" id="tick"></div></div>
 
 <nav class="bar" aria-label="Filters" style="margin-top:0">
-  <div class="fg" id="fDate"><span>Day</span></div>
+  <div class="fg"><span>Dates</span><select id="fDate" aria-label="Dates"></select></div>
+  <div class="fg" id="fCat"><span>Category</span></div>
   <div class="fg" id="fSrc"><span>Source</span></div>
   <div class="fg" id="fStat"><span>Orders</span></div>
   <div class="fg"><span>SKU</span><select id="fSku" aria-label="SKU"></select></div>
@@ -199,11 +208,16 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
 
 <div class="sec reveal"><span class="num">02</span><h3>The daily <span class="serif">pulse</span></h3><span class="lineg"></span></div>
 <div class="grid">
-  <div class="card c7 reveal">
-    <h2>Sales by day</h2>
-    <p class="q">Split into orders that came from ads and orders that came on their own (organic).</p>
+  <div class="card c12 reveal">
+    <h2>Sales by date</h2>
+    <p class="q">One bar per date, split into orders from ads and orders that came on their own (organic). Hover a bar for the full numbers.</p>
     <div class="legend"><span><i style="background:var(--ad)"></i>Ad orders</span><span><i style="background:var(--org)"></i>Organic orders</span></div>
     <div id="daily"></div>
+  </div>
+  <div class="card c7 reveal">
+    <h2>Sales by day of the week</h2>
+    <p class="q">Average sales on each weekday. The best day is in red. Empty days have no data yet, and this gets more reliable as more weeks come in.</p>
+    <div id="weekday"></div>
   </div>
   <div class="card c5 reveal">
     <h2>Ads vs organic</h2>
@@ -213,7 +227,19 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">03</span><h3>Order <span class="serif">journey</span></h3><span class="lineg"></span></div>
+<div class="sec reveal"><span class="num">03</span><h3>The <span class="serif">category</span> story</h3><span class="lineg"></span></div>
+<p class="q reveal" style="color:var(--mute);margin:-6px 0 16px">Category comes from the 2nd letter of the SKU: R<b style="color:var(--red)">E</b>22-G = Earrings, R<b style="color:var(--red)">B</b>16-G = Bracelets, R<b style="color:var(--red)">P</b>24-G = Pendants.</p>
+<div class="cats" id="cats"></div>
+<div class="grid">
+  <div class="card c12 reveal">
+    <h2>Category sales by date</h2>
+    <p class="q">Which category sold on which day.</p>
+    <div class="legend" id="catLegend"></div>
+    <div id="catdate"></div>
+  </div>
+</div>
+
+<div class="sec reveal"><span class="num">04</span><h3>Order <span class="serif">journey</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c12 reveal">
     <h2>Where every order stands now</h2>
@@ -223,7 +249,7 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">04</span><h3>The <span class="serif">product</span> story</h3><span class="lineg"></span></div>
+<div class="sec reveal"><span class="num">05</span><h3>The <span class="serif">product</span> story</h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c7 reveal">
     <h2>SKU leaderboard</h2>
@@ -253,7 +279,7 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">05</span><h3>The bell <span class="serif">curve</span></h3><span class="lineg"></span></div>
+<div class="sec reveal"><span class="num">06</span><h3>The bell <span class="serif">curve</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c12 reveal" style="background:var(--card2)">
     <p style="margin:0;font-size:15px"><b>What is a bell curve?</b> It shows what "normal" looks like. Most things bunch up in the middle and only a few sit at the edges, so the shape looks like a bell. The <b style="color:var(--red)">middle line</b> is the average. The <b style="color:var(--red)">shaded band</b> is one "step" either side of it (statisticians call this step the <i>standard deviation</i>). In a perfect bell, about 68% of everything sits inside that band.</p>
@@ -272,13 +298,14 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">06</span><h3>What the data <span class="serif">is telling us</span></h3><span class="lineg"></span></div>
+<div class="sec reveal"><span class="num">07</span><h3>What the data <span class="serif">is telling us</span></h3><span class="lineg"></span></div>
 <div class="ins reveal" id="insights"></div>
 
-<div class="sec reveal"><span class="num">07</span><h3>The <span class="serif">ledger</span></h3><span class="lineg"></span></div>
+<div class="sec reveal"><span class="num">08</span><h3>The <span class="serif">ledger</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c12 reveal">
     <details open><summary>SKU table</summary><div id="tblSku" style="overflow-x:auto"></div></details>
+    <details><summary>Category table</summary><div id="tblCat" style="overflow-x:auto"></div></details>
     <details><summary>State table</summary><div id="tblState" style="overflow-x:auto"></div></details>
   </div>
   <div class="card c12 reveal">
@@ -299,7 +326,7 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
 
 <script>
 const DEFAULT_ROWS = [["2026-12-01","Ad","SHIPPED","Nagaland","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Haryana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Delhi","RE22-G",89,1],["2026-12-01","Organic","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE77-G",265,1],["2026-12-01","Ad","CANCELLED","Kerala","RB17-G",160,1],["2026-12-01","Organic","SHIPPED","Telangana","RE15-G",80,1],["2026-12-01","Ad","SHIPPED","Puducherry","RE77-G",265,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE78-G",365,1],["2026-12-01","Organic","SHIPPED","Andhra Pradesh","RP24-G",100,1],["2026-12-01","Ad","SHIPPED","Dadra \u0026 Nagar Haveli \u0026 Daman \u0026 Diu","RE80-G",265,1],["2026-12-01","Ad","SHIPPED","Odisha","RE78-G",365,1],["2026-12-01","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Karnataka","RB17-G",160,1],["2026-12-01","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Uttar Pradesh","RB17-G",160,1],["2026-12-01","Ad","SHIPPED","Andhra Pradesh","RE22-G",90,1],["2026-12-01","Organic","SHIPPED","Telangana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Andhra Pradesh","RE22-G",89,1],["2026-12-01","Organic","SHIPPED","Tamil Nadu","RE15-G",80,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Telangana","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Madhya Pradesh","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Delhi","RE22-G",89,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","CANCELLED","Karnataka","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-01","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Kerala","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Telangana","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","DELIVERED","West Bengal","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Gujarat","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Rajasthan","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Organic","SHIPPED","Telangana","RE80-G",265,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE80-G",265,1],["2026-12-02","Organic","CANCELLED","Kerala","RB19-G",123,1],["2026-12-02","Ad","SHIPPED","Madhya Pradesh","RB16-G",200,1],["2026-12-02","Ad","CANCELLED","Tamil Nadu","RE22-G",90,1],["2026-12-02","Ad","CANCELLED","Uttar Pradesh","RB16-G",200,1],["2026-12-02","Ad","READY_TO_SHIP","Karnataka","RE22-G",90,1],["2026-12-02","Organic","CANCELLED","Gujarat","RB09-G",100,1],["2026-12-02","Ad","SHIPPED","Chhattisgarh","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Gujarat","RE22-G",89,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Ad","READY_TO_SHIP","Gujarat","RE78-G",365,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Uttarakhand","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RB21-G",163,1],["2026-12-02","Ad","CANCELLED","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","CANCELLED","Assam","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Assam","RP24-G",100,1],["2026-12-02","Ad","SHIPPED","Kerala","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RB09-G",100,1],["2026-12-02","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RP24-G",100,1],["2026-12-02","Ad","SHIPPED","Chandigarh","RB21-G",163,1],["2026-12-02","Ad","CANCELLED","Chandigarh","RB21-G",163,1],["2026-12-02","Ad","SHIPPED","Tamil Nadu","RE15-G",80,1],["2026-12-02","Ad","SHIPPED","Uttar Pradesh","RE22-G",90,1],["2026-12-02","Organic","SHIPPED","Madhya Pradesh","RB16-G",200,1],["2026-12-02","Organic","SHIPPED","Maharashtra","RE15-G",80,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Organic","PENDING","Tamil Nadu","RB17-G",160,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Karnataka","RE22-G",90,1],["2026-12-02","Ad","HOLD","Maharashtra","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","Telangana","RE22-G",90,1],["2026-12-02","Ad","SHIPPED","West Bengal","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Mizoram","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Maharashtra","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Maharashtra","RE22-G",89,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RE22-G",90,1],["2026-12-03","Ad","SHIPPED","Tamil Nadu","RB16-G",200,1],["2026-12-03","Ad","CANCELLED","Rajasthan","RB21-G",163,1],["2026-12-03","Ad","SHIPPED","Kerala","RB09-G",100,1],["2026-12-03","Ad","SHIPPED","West Bengal","RE15-G",80,1],["2026-12-03","Ad","SHIPPED","Karnataka","RE22-G",110,1],["2026-12-03","Organic","SHIPPED","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RB09-G",99,1],["2026-12-03","Ad","CANCELLED","Maharashtra","RB19-G",123,1],["2026-12-03","Ad","PENDING","Assam","RE15-G",80,1],["2026-12-03","Ad","PENDING","West Bengal","RB16-G",200,1],["2026-12-03","Ad","PENDING","Karnataka","RB17-G",160,1],["2026-12-03","Ad","CANCELLED","Rajasthan","RE15-G",80,1],["2026-12-03","Organic","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","PENDING","Tamil Nadu","RE22-G",110,1],["2026-12-03","Ad","PENDING","Karnataka","RE22-G",110,1],["2026-12-03","Ad","PENDING","Delhi","RE22-G",110,1],["2026-12-03","Ad","PENDING","Tamil Nadu","RE77-G",265,1],["2026-12-03","Ad","PENDING","Telangana","RE22-G",110,1],["2026-12-03","Ad","CANCELLED","Gujarat","RE15-G",80,1],["2026-12-03","Ad","PENDING","Odisha","RE15-G",80,1],["2026-12-03","Ad","PENDING","Kerala","RE22-G",110,1],["2026-12-03","Ad","PENDING","West Bengal","RB09-G",100,1],["2026-12-03","Ad","PENDING","Andhra Pradesh","RE22-G",110,1],["2026-12-03","Ad","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Organic","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Organic","PENDING","Kerala","RE22-G",110,1],["2026-12-03","Ad","PENDING","Maharashtra","RE22-G",110,1],["2026-12-03","Ad","PENDING","Madhya Pradesh","RE22-G",110,1],["2026-12-03","Ad","PENDING","Karnataka","RE22-G",110,1],["2026-12-03","Ad","PENDING","Telangana","RE22-G",110,1],["2026-12-03","Organic","PENDING","Kerala","RB19-G",123,1]];
-const DEFAULT_LABEL = "Data: Meesho orders export · 1–3 Dec 2026";
+const DEFAULT_LABEL = "Data: Meesho orders · 1 Dec 2026 – 3 Dec 2026 · updated 4 Dec 2026, 12:13 AM";
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- hero text animation ---------- */
@@ -307,8 +334,17 @@ const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const t=document.getElementById("title"); let i=0;
   const add=(txt,cls)=>{[...txt].forEach(c=>{const s=document.createElement("span");s.className="ch"+(cls?" "+cls:"");s.textContent=c===" "?" ":c;s.style.animationDelay=(0.25+i++*0.045)+"s";s.setAttribute("aria-hidden","true");t.appendChild(s);});};
   add("Meesho Snapshot"); t.appendChild(document.createElement("br")); add("- Riga","red");
-  const m=document.getElementById("month"); [..."November"].forEach((c,j)=>{const s=document.createElement("span");s.className="ch";s.textContent=c;s.style.animationDelay=(1.2+j*0.08)+"s";m.appendChild(s);});
 })();
+function setMonth(txt){
+  const m=document.getElementById("month"); m.innerHTML="";
+  [...txt].forEach((c,j)=>{const s=document.createElement("span");s.className="ch";s.textContent=c===" "?" ":c;s.style.animationDelay=(1.2+j*0.08)+"s";m.appendChild(s);});
+  document.getElementById("monthWrap").setAttribute("aria-label",txt);
+  document.getElementById("sealTxt").textContent=`RIGA · MEESHO · SNAPSHOT · ${txt.toUpperCase()} · `;
+}
+function monthLabel(dates){
+  const ms=[...new Set(dates.map(d=>d.slice(0,7)))].sort(), nm=m=>new Date(m+"-01T00:00:00").toLocaleDateString("en-IN",{month:"long"});
+  return ms.length? (ms.length===1?nm(ms[0]):nm(ms[0])+" – "+nm(ms[ms.length-1])) : "";
+}
 
 /* ---------- hero particle field ---------- */
 (function(){
@@ -348,8 +384,19 @@ const REGIONS = ["South","West","North","East","Central","North-East"];
 const STATUS = [["DELIVERED","Delivered","var(--ok)","#fff"],["SHIPPED","Shipped","var(--ship)","#fff"],["READY_TO_SHIP","Ready to ship","var(--rts)","#2a1215"],["PENDING","Pending","var(--pend)","#2a1215"],["HOLD","On hold","var(--hold)","#fff"],["CANCELLED","Cancelled","var(--bad)","#fff"]];
 const STC = Object.fromEntries(STATUS.map(s=>[s[0],s]));
 
-let ALL = [], LABEL = "";
-const F = {date:"all",src:"all",stat:"all",sku:"all",metric:"orders"};
+let ALL = [], LABEL = "", CUT7 = "";
+const F = {date:"all",cat:"all",src:"all",stat:"all",sku:"all",metric:"orders"};
+/* category = 2nd letter of SKU (RE22-G -> E -> Earrings) */
+const CATS = {E:"Earrings",B:"Bracelets",P:"Pendants",N:"Necklaces",R:"Rings",A:"Anklets",S:"Sets",C:"Chains"};
+const CATCOL = {Earrings:"#9e3039",Bracelets:"#8f817b",Pendants:"#d98a92",Necklaces:"#5e1820",Rings:"#c9a6a0",Anklets:"#b76e56",Sets:"#4a3b38",Chains:"#e3c2b8"};
+const catOf = s => { const c=(s||"").trim().toUpperCase()[1]; return CATS[c] || (c?`Other (${c})`:"Other"); };
+const catColor = c => CATCOL[c] || "#bfb0aa";
+const CATORDER = c => { const i=Object.values(CATS).indexOf(c); return i<0?99:i; };
+const pad = n => String(n).padStart(2,"0");
+const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const DOW = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const dowOf = d => (new Date(d+"T00:00:00").getDay()+6)%7;
+const dateOk = r => F.date==="all" || (F.date==="last7" ? r.date>=CUT7 : r.date===F.date);
 const inr = v => "₹" + Math.round(v).toLocaleString("en-IN");
 const pct = v => (isFinite(v)?Math.round(v*100):0) + "%";
 const nm = s => NAMES[s] || s;
@@ -358,9 +405,11 @@ const seq = d3.interpolateRgbBasis(["#f4e8e1","#e3aeb0","#c25a62","#9e3039","#5e
 const EMPTY = "#f1e9e2";
 
 function load(rows,label){
-  ALL = rows.map(r=>{ const st = STATE_BY[norm(r[3])]; return {date:r[0],src:r[1],stat:(r[2]||"").toUpperCase(),state:st?st[1]:(r[3]||"Unknown"),code:st?st[0]:null,region:st?st[4]:"Other",sku:r[4],price:+r[5]||0,qty:+r[6]||1,val:(+r[5]||0)*(+r[6]||1)}; });
+  ALL = rows.map(r=>{ const st = STATE_BY[norm(r[3])]; return {date:r[0],src:r[1],stat:(r[2]||"").toUpperCase(),state:st?st[1]:(r[3]||"Unknown"),code:st?st[0]:null,region:st?st[4]:"Other",sku:r[4],cat:catOf(r[4]),price:+r[5]||0,qty:+r[6]||1,val:(+r[5]||0)*(+r[6]||1)}; });
   LABEL = label;
   const dates=[...new Set(ALL.map(r=>r.date))].sort();
+  if(dates.length){const mx=new Date(dates[dates.length-1]+"T00:00:00");mx.setDate(mx.getDate()-6);CUT7=isoLocal(mx);}
+  setMonth(monthLabel(dates));
   document.getElementById("period").innerHTML = `${label} &nbsp;·&nbsp; ${ALL.length} orders &nbsp;·&nbsp; ${dates.length} day${dates.length>1?"s":""}`;
   buildFilters(dates); ticker(); seal(); render();
 }
@@ -368,7 +417,7 @@ function seal(){const el=document.getElementById("sealNum");d3.select(el).transi
 function ticker(){
   const n=ALL.length,val=d3.sum(ALL,r=>r.val),ad=ALL.filter(r=>r.src==="Ad").length,c=ALL.filter(r=>r.stat==="CANCELLED").length;
   const sk=d3.rollups(ALL,v=>v.length,r=>r.sku).sort((a,b)=>b[1]-a[1])[0]||["—",0], st=d3.rollups(ALL,v=>v.length,r=>r.state).sort((a,b)=>b[1]-a[1])[0]||["—",0];
-  const items=[[n,"orders"],[inr(val),"total value"],[pct(ad/n),"from ads"],[sk[0],`hero SKU · ${sk[1]} orders`],[st[0],`top state · ${st[1]} orders`],[inr(val/n),"average order"],[pct(c/n),"cancelled"],[new Set(ALL.map(r=>r.state)).size,"states reached"]];
+  const items=[[n,"orders"],[inr(val),"total value"],[pct(ad/n),"from ads"],[sk[0],`hero SKU · ${sk[1]} orders`],[st[0],`top state · ${st[1]} orders`],[inr(val/n),"average order"],(()=>{const c=d3.rollups(ALL,v=>v.length,r=>r.cat).sort((a,b)=>b[1]-a[1])[0]||["—",0];return [c[0],`top category · ${pct(c[1]/n)}`];})(),[pct(c/n),"cancelled"],[new Set(ALL.map(r=>r.state)).size,"states reached"]];
   const html=items.map(([a,b])=>`<span><b>${a}</b> &nbsp;${b}</span><span>✦</span>`).join("");
   document.getElementById("tick").innerHTML=html+html;
 }
@@ -379,8 +428,12 @@ function chips(id,opts,key){
     b.onclick=()=>{F[key]=v;el.querySelectorAll("button").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});b.classList.add("on");b.setAttribute("aria-pressed","true");render();};el.appendChild(b);});
 }
 function buildFilters(dates){
-  F.date="all";F.sku="all";
-  chips("fDate",[["all","All"],...dates.map(d=>[d,fmtD(d)])],"date");
+  F.date="all";F.sku="all";F.cat="all";
+  const ds=document.getElementById("fDate"), wk=d=>DOW[dowOf(d)];
+  ds.innerHTML=`<option value="all">All dates</option>`+(dates.length>7?`<option value="last7">Last 7 days</option>`:"")+[...dates].reverse().map(d=>`<option value="${d}">${wk(d)}, ${fmtD(d)}</option>`).join("");
+  ds.onchange=()=>{F.date=ds.value;render();};
+  const cats=[...new Set(ALL.map(r=>r.cat))].sort((a,b)=>CATORDER(a)-CATORDER(b));
+  chips("fCat",[["all","All"],...cats.map(c=>[c,c])],"cat");
   chips("fSrc",[["all","All"],["Ad","Ads"],["Organic","Organic"]],"src");
   chips("fStat",[["all","All"],["live","Live only"]],"stat");
   chips("fMetric",[["orders","Orders"],["val","₹ Value"]],"metric");
@@ -388,7 +441,7 @@ function buildFilters(dates){
   s.innerHTML=`<option value="all">All SKUs</option>`+skus.map(([k])=>`<option value="${k}">${k} · ${nm(k)}</option>`).join("");
   s.onchange=()=>{F.sku=s.value;render();};
 }
-const rowsF = (ign={}) => ALL.filter(r=>(ign.date||F.date==="all"||r.date===F.date)&&(ign.src||F.src==="all"||r.src===F.src)&&(ign.stat||F.stat==="all"||r.stat!=="CANCELLED")&&(ign.sku||F.sku==="all"||r.sku===F.sku));
+const rowsF = (ign={}) => ALL.filter(r=>(ign.date||dateOk(r))&&(ign.cat||F.cat==="all"||r.cat===F.cat)&&(ign.src||F.src==="all"||r.src===F.src)&&(ign.stat||F.stat==="all"||r.stat!=="CANCELLED")&&(ign.sku||F.sku==="all"||r.sku===F.sku));
 const M = v => F.metric==="orders" ? d3.sum(v,r=>r.qty) : d3.sum(v,r=>r.val);
 const fmtM = v => F.metric==="orders" ? Math.round(v).toLocaleString("en-IN") : inr(v);
 const mLabel = () => F.metric==="orders" ? "Orders" : "Value";
@@ -479,22 +532,72 @@ function states(rows){
 }
 
 /* daily stacked */
-function daily(rows){
-  const w=W("daily"), h=280, m={t:24,r:10,b:34,l:56};
-  const dates=[...new Set(ALL.map(r=>r.date))].sort().filter(d=>F.date==="all"||d===F.date);
-  const data=dates.map(d=>{const rs=rows.filter(r=>r.date===d);return{d,Ad:M(rs.filter(r=>r.src==="Ad")),Organic:M(rs.filter(r=>r.src==="Organic"))};});
-  const x=d3.scaleBand(dates,[m.l,w-m.r]).padding(.38), y=d3.scaleLinear([0,(d3.max(data,d=>d.Ad+d.Organic)||1)*1.12],[h-m.b,m.t]).nice();
-  const svg=d3.select("#daily").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+/* generic date-wise stacked bars: one bar per date, split by keyFn */
+function stackDates(id,rows,keys,keyFn,colorFn){
+  const w=W(id), h=300, m={t:28,r:10,b:46,l:56};
+  const dates=[...new Set(ALL.filter(dateOk).map(r=>r.date))].sort();
+  const data=dates.map(d=>{const rs=rows.filter(r=>r.date===d);const o={d,total:M(rs)};keys.forEach(k=>o[k]=M(rs.filter(r=>keyFn(r)===k)));return o;});
+  const x=d3.scaleBand(dates,[m.l,w-m.r]).padding(dates.length>20?.2:.32), y=d3.scaleLinear([0,(d3.max(data,d=>d.total)||1)*1.14],[h-m.b,m.t]).nice();
+  const every=Math.max(1,Math.ceil(dates.length/Math.max(1,Math.floor((w-m.l)/58))));
+  const svg=d3.select("#"+id).selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
   svg.selectAll("g.gridl").data([0]).join("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).transition(T2()).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(v=>F.metric==="orders"?v:"₹"+d3.format("~s")(v))).call(g=>g.selectAll("text").attr("x",-8));
-  svg.selectAll("g.ax").data([0]).join("g").attr("class","axis ax").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).tickFormat(fmtD).tickSize(0)).call(g=>g.select("path").remove()).selectAll("text").attr("dy","1.2em").style("font-weight",700);
-  const st=d3.stack().keys(["Ad","Organic"])(data);
-  const layer=svg.selectAll("g.layer").data(st,d=>d.key).join("g").attr("class","layer").attr("fill",d=>d.key==="Ad"?"var(--ad)":"var(--org)");
-  layer.selectAll("rect").data(d=>d.map(v=>Object.assign(v,{key:d.key})),d=>d.data.d).join(e=>e.append("rect").attr("rx",4).attr("y",h-m.b).attr("height",0))
+  const ax=svg.selectAll("g.ax").data([0]).join("g").attr("class","axis ax").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).tickFormat((d,i)=>i%every?"":fmtD(d)).tickSize(0)).call(g=>g.select("path").remove());
+  ax.selectAll("text").attr("dy","1.2em").style("font-weight",700);
+  ax.selectAll("g.tick").selectAll("text.dw").data(d=>[d]).join("text").attr("class","dw").attr("y",0).attr("dy","2.6em").attr("text-anchor","middle").style("font-size","11px").text((d)=>dates.indexOf(d)%every?"":DOW[dowOf(d)]);
+  const st=d3.stack().keys(keys)(data);
+  const layer=svg.selectAll("g.layer").data(st,d=>d.key).join("g").attr("class","layer").attr("fill",d=>colorFn(d.key));
+  layer.selectAll("rect").data(d=>d.map(v=>Object.assign(v,{key:d.key})),d=>d.data.d).join(e=>e.append("rect").attr("rx",4).attr("y",h-m.b).attr("height",0),u=>u,x=>x.remove())
     .attr("x",d=>x(d.data.d)).attr("width",x.bandwidth()).attr("stroke","var(--card)").attr("stroke-width",2)
-    .on("mousemove",(e,d)=>showTip(e,fmtD(d.data.d),[["Ad",fmtM(d.data.Ad)],["Organic",fmtM(d.data.Organic)],["Total",fmtM(d.data.Ad+d.data.Organic)]])).on("mouseleave",hideTip)
-    .transition(T()).delay((d,i)=>i*160+(d.key==="Organic"?250:0)).attr("y",d=>y(d[1])).attr("height",d=>Math.max(0,y(d[0])-y(d[1])));
-  svg.selectAll("text.tot").data(data,d=>d.d).join("text").attr("class","tot val").attr("text-anchor","middle").attr("x",d=>x(d.d)+x.bandwidth()/2).attr("y",h-m.b).style("font","800 15px Unbounded")
-    .transition(T()).delay((d,i)=>i*160+300).attr("y",d=>y(d.Ad+d.Organic)-10).tween("t",function(d){const i=d3.interpolate(this._v||0,d.Ad+d.Organic);this._v=d.Ad+d.Organic;return t=>this.textContent=fmtM(i(t));});
+    .on("mousemove",(e,d)=>showTip(e,`${DOW[dowOf(d.data.d)]}, ${fmtD(d.data.d)}`,[...keys.filter(k=>d.data[k]).map(k=>[k,fmtM(d.data[k])]),["Total",fmtM(d.data.total)]])).on("mouseleave",hideTip)
+    .transition(T()).delay((d,i)=>RM?0:Math.min(i*90,1200)+keys.indexOf(d.key)*220).attr("y",d=>y(d[1])).attr("height",d=>Math.max(0,y(d[0])-y(d[1])));
+  svg.selectAll("text.tot").data(x.bandwidth()>=26?data:[],d=>d.d).join("text").attr("class","tot val").attr("text-anchor","middle").attr("x",d=>x(d.d)+x.bandwidth()/2).attr("y",h-m.b).style("font",`800 ${x.bandwidth()>60?15:11}px Unbounded`)
+    .transition(T()).delay((d,i)=>RM?0:Math.min(i*90,1200)+300).attr("y",d=>y(d.total)-10).tween("t",function(d){const i=d3.interpolate(this._v||0,d.total);this._v=d.total;return t=>this.textContent=fmtM(i(t));});
+}
+const daily = rows => stackDates("daily",rows,["Ad","Organic"],r=>r.src,k=>k==="Ad"?"var(--ad)":"var(--org)");
+function catdate(rows){
+  const keys=[...new Set(ALL.map(r=>r.cat))].sort((a,b)=>CATORDER(a)-CATORDER(b));
+  document.getElementById("catLegend").innerHTML=keys.map(k=>`<span><i style="background:${catColor(k)}"></i>${k}</span>`).join("");
+  stackDates("catdate",rows,keys,r=>r.cat,catColor);
+}
+/* day-of-week: average per occurrence of that weekday in the selected range */
+function weekday(rows){
+  const dates=[...new Set(ALL.filter(dateOk).map(r=>r.date))];
+  const data=DOW.map((k,i)=>{const n=dates.filter(d=>dowOf(d)===i).length, v=M(rows.filter(r=>dowOf(r.date)===i));return{k,i,n,v,avg:n?v/n:0};});
+  const best=d3.max(data,d=>d.avg);
+  const w=W("weekday"), h=280, m={t:30,r:10,b:46,l:50};
+  const x=d3.scaleBand(DOW,[m.l,w-m.r]).padding(.3), y=d3.scaleLinear([0,(best||1)*1.18],[h-m.b,m.t]).nice();
+  const svg=d3.select("#weekday").selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  svg.selectAll("g.gridl").data([0]).join("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).transition(T2()).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(v=>F.metric==="orders"?d3.format("~d")(v):"₹"+d3.format("~s")(v))).call(g=>g.selectAll("text").attr("x",-8));
+  const ax=svg.selectAll("g.ax").data([0]).join("g").attr("class","axis ax").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).tickSize(0)).call(g=>g.select("path").remove());
+  ax.selectAll("text").attr("dy","1.2em").style("font","700 12px Unbounded").style("fill",d=>data[DOW.indexOf(d)].n?"var(--ink)":"#c9b8b0");
+  svg.selectAll("rect.ghost").data(data).join("rect").attr("class","ghost").attr("x",d=>x(d.k)).attr("width",x.bandwidth()).attr("y",m.t).attr("height",h-m.t-m.b).attr("rx",8).attr("fill",d=>d.n?"transparent":"#f1e9e2").attr("stroke",d=>d.n?"none":"#e6d8ce").attr("stroke-dasharray","4 4");
+  svg.selectAll("rect.b").data(data,d=>d.k).join(e=>e.append("rect").attr("class","b").attr("rx",6).attr("y",h-m.b).attr("height",0))
+    .attr("x",d=>x(d.k)).attr("width",x.bandwidth()).attr("fill",d=>d.avg&&d.avg===best?"var(--red)":"#c98a8f").attr("stroke","var(--card)").attr("stroke-width",2)
+    .on("mousemove",(e,d)=>showTip(e,d.k,d.n?[["Average per day",fmtM(d.avg)],["Total",fmtM(d.v)],["Days counted",d.n]]:[["No data yet",""]])).on("mouseleave",hideTip)
+    .transition().duration(RM?0:1300).delay((d,i)=>RM?0:i*120).ease(d3.easeElasticOut.amplitude(1).period(.5)).attr("y",d=>y(d.avg)).attr("height",d=>h-m.b-y(d.avg));
+  svg.selectAll("text.tot").data(data,d=>d.k).join("text").attr("class","tot val").attr("text-anchor","middle").attr("x",d=>x(d.k)+x.bandwidth()/2).attr("y",h-m.b).style("font","800 13px Unbounded")
+    .transition().duration(RM?0:1200).delay((d,i)=>RM?0:i*120+200).attr("y",d=>d.n?y(d.avg)-10:h-m.b-12).tween("t",function(d){const i=d3.interpolate(this._v||0,d.avg);this._v=d.avg;return t=>this.textContent=d.n?fmtM(i(t)):"—";});
+  svg.selectAll("text.star").data(data.filter(d=>d.avg&&d.avg===best),d=>d.k).join("text").attr("class","star").attr("text-anchor","middle").attr("x",d=>x(d.k)+x.bandwidth()/2).attr("y",d=>y(d.avg)-30).style("font","700 11px Unbounded").style("fill","var(--red)").text("BEST DAY").style("opacity",0).transition().delay(RM?0:1400).style("opacity",1);
+}
+/* category cards with animated rings */
+function cats(rows){
+  const all=rowsF({stat:true}), tot=M(rows)||1;
+  const keys=[...new Set(ALL.map(r=>r.cat))].sort((a,b)=>CATORDER(a)-CATORDER(b));
+  const data=keys.map(k=>{const rs=rows.filter(r=>r.cat===k), ra=all.filter(r=>r.cat===k);const sk=d3.rollups(rs,v=>v.length,r=>r.sku).sort((a,b)=>b[1]-a[1]);
+    return{k,v:M(rs),share:M(rs)/tot,n:rs.length,val:d3.sum(rs,r=>r.val),aov:rs.length?d3.sum(rs,r=>r.val)/rs.length:0,cr:ra.length?ra.filter(r=>r.stat==="CANCELLED").length/ra.length:0,nsku:sk.length,top:sk[0]?sk[0][0]:"—"};});
+  const R=44, arc=d3.arc().innerRadius(R-11).outerRadius(R).cornerRadius(5).startAngle(0);
+  const c=d3.select("#cats").selectAll(".catc").data(data,d=>d.k).join(e=>{const c=e.append("div").attr("class","catc");
+    const s=c.append("svg").attr("width",R*2).attr("height",R*2).append("g").attr("transform",`translate(${R},${R})`);
+    s.append("path").attr("class","bg").attr("d",arc.endAngle(2*Math.PI)()).attr("fill","#f1e9e2");s.append("path").attr("class","fg").each(function(){this._a=0;});
+    s.append("text").attr("text-anchor","middle").attr("dy",".35em").style("font","800 16px Unbounded").style("fill","var(--ink)");
+    const t=c.append("div");t.append("h4");t.append("div").attr("class","s");return c;},u=>u,x=>x.remove());
+  c.select("h4").text(d=>d.k).style("color",d=>catColor(d.k)==="#8f817b"?"var(--ink)":catColor(d.k));
+  c.select(".s").html(d=>`<b>${d.n}</b> orders · <b>${inr(d.val)}</b><br>Avg order <b>${inr(d.aov)}</b> · Cancel <b>${pct(d.cr)}</b><br>${d.nsku} SKU${d.nsku===1?"":"s"} · top <b>${d.top}</b>`);
+  c.select("path.fg").attr("fill",d=>catColor(d.k)).transition().duration(RM?0:1600).delay((d,i)=>RM?0:300+i*200).ease(d3.easeCubicOut)
+    .attrTween("d",function(d){const i=d3.interpolate(this._a||0,d.share*2*Math.PI);this._a=d.share*2*Math.PI;return t=>arc.endAngle(i(t))();});
+  c.select("text").transition().duration(RM?0:1600).delay((d,i)=>RM?0:300+i*200).tween("t",function(d){const i=d3.interpolate(this._v||0,d.share);this._v=d.share;return t=>this.textContent=pct(i(t));});
+  c.on("mousemove",(e,d)=>showTip(e,d.k,[[mLabel(),fmtM(d.v)],["Share",pct(d.share)],["Avg order",inr(d.aov)],["Cancel rate",pct(d.cr)]])).on("mouseleave",hideTip);
+  c.each(function(d,i){const n=this;if(!n.classList.contains("in"))setTimeout(()=>n.classList.add("in"),150+i*160);});
 }
 function donut(rows){
   const w=W("donut"), h=270, r=Math.min(w,h)/2-10;
@@ -563,13 +666,13 @@ function price(rows){
   svg.selectAll("g.gy").data([0]).join("g").attr("class","gridl gy").attr("transform",`translate(${m.l},0)`).transition(T2()).call(d3.axisLeft(y).tickValues([1,2,5,10,20,50,100,200,500].filter(v=>v<y.domain()[1])).tickFormat(d3.format("d")).tickSize(-(w-m.l-m.r)));
   svg.selectAll("text.xl").data([0]).join("text").attr("class","xl").attr("x",w-m.r).attr("y",h-6).attr("text-anchor","end").text("Price per piece →");
   svg.selectAll("text.yl").data([0]).join("text").attr("class","yl").attr("x",m.l-36).attr("y",m.t-6).text("Orders (log scale)");
-  const col=k=>k.startsWith("RB")?"var(--org)":k.startsWith("RP")?"#e3aeb0":"var(--red)";
+  const col=k=>catColor(catOf(k));
   const g=svg.selectAll("g.b").data(data,d=>d.k).join(e=>{const g=e.append("g").attr("class","b").attr("transform",`translate(${m.l},${h-m.b})`);g.append("circle").attr("r",0);g.append("text").attr("class","lab").attr("text-anchor","middle").style("font-weight",700).style("font-size","11px");return g;});
   g.on("mousemove",(e,d)=>showTip(e,`${d.k} · ${nm(d.k)}`,[["Price","₹"+Math.round(d.p)],["Orders",d.n],["Value",inr(d.val)]])).on("mouseleave",hideTip)
    .transition().duration(RM?0:1400).delay((d,i)=>i*90).ease(d3.easeBounceOut).attr("transform",d=>`translate(${x(d.p)},${y(Math.max(1,d.n))})`);
   g.select("circle").attr("fill",d=>col(d.k)).attr("fill-opacity",.82).attr("stroke","var(--card)").attr("stroke-width",2).transition(T()).attr("r",d=>r(d.val));
   g.select("text").attr("dy",d=>-r(d.val)-6).text(d=>d.k);
-  d3.select("#price").selectAll("div.legend").data([0]).join("div").attr("class","legend").style("margin-top","8px").html(`<span><i style="background:var(--red)"></i>Earrings (RE)</span><span><i style="background:var(--org)"></i>Bracelets (RB)</span><span><i style="background:#e3aeb0"></i>Pendants (RP)</span>`);
+  d3.select("#price").selectAll("div.legend").data([0]).join("div").attr("class","legend").style("margin-top","8px").html([...new Set(data.map(d=>catOf(d.k)))].sort((a,b)=>CATORDER(a)-CATORDER(b)).map(c=>`<span><i style="background:${catColor(c)}"></i>${c}</span>`).join(""));
 }
 function adsku(rows){
   const data=d3.rollups(rows,v=>({n:v.length,a:v.filter(r=>r.src==="Ad").length}),r=>r.sku).map(([k,o])=>({k,...o,s:o.a/o.n})).sort((a,b)=>b.n-a.n);
@@ -682,6 +785,10 @@ function insights(rows){
   const cards=[
     ["One hero, everyone else is a side act",`<b>${hk}</b> (${nm(hk)}) brings <b>${pct(heroShare)}</b> of all orders (${h.n} of ${n}) and ${pct(h.val/val)} of value. The other ${rest.length} SKUs share the rest.`,
      `Protect the hero first: keep its stock deep, its ad budget steady and its rating high. Then pick the 2 best other SKUs and push them hard, so one product does not carry the whole brand.`],
+    (()=>{const cs=d3.rollups(all,v=>({n:v.length,val:d3.sum(v,r=>r.val),c:v.filter(r=>r.stat==="CANCELLED").length}),r=>r.cat).sort((a,b)=>b[1].n-a[1].n);const [ck,co]=cs[0];
+      const hiC=cs.filter(c=>c[1].n>=3).sort((a,b)=>b[1].c/b[1].n-a[1].c/a[1].n)[0];
+      return [`${ck} lead the categories`,`${ck} bring <b>${pct(co.n/n)}</b> of orders and ${pct(co.val/val)} of value.${cs.length>1?" "+cs.slice(1).map(c=>`${c[0]}: ${c[1].n} orders (${pct(c[1].n/n)})`).join(", ")+".":""}${hiC?` Highest cancellations: <b>${hiC[0]}</b> at ${pct(hiC[1].c/hiC[1].n)}.`:""}`,
+        `Keep ${ck} as the traffic driver. Grow the other categories by showing them next to the hero (for example, a matching stud + bracelet set) instead of only as separate products.`];})(),
     ["Ads are the engine",`<b>${pct(adN/n)}</b> of orders came through Meesho ads. Only ${n-adN} orders (${pct(1-adN/n)}) came on their own.`,
      `If ads stop, sales mostly stop. Track ad spend against these orders every day (ROAS: sales ÷ ad spend). Build organic pull with better photos, more reviews and keyword-rich titles.`],
     [`${reg[0][0]} India is the stronghold`,`<b>${reg[0][0]}</b> India gives ${pct(reg[0][1]/n)} of orders. Top states are ${top4.map(d=>`${d[0]} (${d[1]})`).join(", ")}, which together make ${pct(top4s)}.`,
@@ -701,13 +808,15 @@ function insights(rows){
 function tables(rows){
   const sk=d3.rollups(rows,v=>v,r=>r.sku).map(([k,v])=>{const top=d3.rollups(v,x=>x.length,r=>r.state).sort((a,b)=>b[1]-a[1])[0];return{k,n:v.length,val:d3.sum(v,r=>r.val),c:v.filter(r=>r.stat==="CANCELLED").length,a:v.filter(r=>r.src==="Ad").length,top:top?`${top[0]} (${top[1]})`:"—",p:[...new Set(v.map(r=>"₹"+r.price))].join(", ")};}).sort((a,b)=>b.n-a.n);
   document.getElementById("tblSku").innerHTML=`<table><thead><tr><th>SKU</th><th>Product</th><th>Price</th><th class="n">Orders</th><th class="n">Value</th><th class="n">Cancel %</th><th class="n">From ads</th><th>Top state</th></tr></thead><tbody>${sk.map(d=>`<tr><td><b>${d.k}</b></td><td>${nm(d.k)}</td><td>${d.p}</td><td class="n">${d.n}</td><td class="n">${inr(d.val)}</td><td class="n">${pct(d.c/d.n)}</td><td class="n">${pct(d.a/d.n)}</td><td>${d.top}</td></tr>`).join("")}</tbody></table>`;
+  const ct=d3.rollups(rows,v=>v,r=>r.cat).map(([k,v])=>({k,n:v.length,val:d3.sum(v,r=>r.val),c:v.filter(r=>r.stat==="CANCELLED").length,a:v.filter(r=>r.src==="Ad").length,s:new Set(v.map(r=>r.sku)).size})).sort((a,b)=>b.n-a.n);
+  document.getElementById("tblCat").innerHTML=`<table><thead><tr><th>Category</th><th class="n">SKUs</th><th class="n">Orders</th><th class="n">Value</th><th class="n">Avg order</th><th class="n">Cancel %</th><th class="n">From ads</th></tr></thead><tbody>${ct.map(d=>`<tr><td><b>${d.k}</b></td><td class="n">${d.s}</td><td class="n">${d.n}</td><td class="n">${inr(d.val)}</td><td class="n">${inr(d.val/d.n)}</td><td class="n">${pct(d.c/d.n)}</td><td class="n">${pct(d.a/d.n)}</td></tr>`).join("")}</tbody></table>`;
   const st=d3.rollups(rows,v=>v,r=>r.state).map(([k,v])=>({k,reg:v[0].region,n:v.length,val:d3.sum(v,r=>r.val),c:v.filter(r=>r.stat==="CANCELLED").length})).sort((a,b)=>b.n-a.n);
   document.getElementById("tblState").innerHTML=`<table><thead><tr><th>State</th><th>Region</th><th class="n">Orders</th><th class="n">Value</th><th class="n">Cancelled</th></tr></thead><tbody>${st.map(d=>`<tr><td><b>${d.k}</b></td><td>${d.reg}</td><td class="n">${d.n}</td><td class="n">${inr(d.val)}</td><td class="n">${d.c}</td></tr>`).join("")}</tbody></table>`;
 }
 
 /* charts draw when scrolled into view, so the animation is seen */
 const seen=new Set();
-const CHARTS={map:r=>{map(r);regions(r);states(r);},daily,donut,status:()=>status(rowsF()),sku,cancel,price,adsku,matrix,bell1,bell2};
+const CHARTS={map:r=>{map(r);regions(r);states(r);},daily,weekday,cats,catdate,donut,status:()=>status(rowsF()),sku,cancel,price,adsku,matrix,bell1,bell2};
 function drawChart(id){const r=rowsF();CHARTS[id](r);}
 function render(){
   const rows=rowsF();
