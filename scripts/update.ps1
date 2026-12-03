@@ -80,7 +80,7 @@ Write-Output "TOP_STATES:"; $all | Group-Object state | Sort-Object Count -Desce
 if (-not $NoPush) {
   $ErrorActionPreference = "Continue"   # git writes progress to stderr; don't treat it as failure
   Push-Location $repo
-  if ($Dashboard -eq "main") { git add index.html src scripts .gitignore } else { git add index.html .gitignore }
+  if ($Dashboard -eq "main") { git add index.html src scripts assets .gitignore } else { git add index.html assets .gitignore }
   git commit -q -m "Data update $((Get-Date).ToString('yyyy-MM-dd')): $($all.Count) orders ($new new)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   cmd /c "git push -q 2>&1"
   if ($LASTEXITCODE -ne 0) { Write-Output "PUSH_FAILED"; Pop-Location; exit 1 }
