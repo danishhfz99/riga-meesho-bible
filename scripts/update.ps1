@@ -2,7 +2,7 @@
 # Usage:  powershell -File scripts\update.ps1            (uses newest Orders_*.csv in Downloads)
 #         powershell -File scripts\update.ps1 -Csv <path> [-NoPush]
 #         powershell -File scripts\update.ps1 -Dashboard franchise   (only orders from 1 Dec 2026 -> riga-meesho-franchise)
-param([string]$Csv, [switch]$NoPush, [ValidateSet("main","franchise")][string]$Dashboard = "main")
+param([string]$Csv, [switch]$NoPush, [string]$Inventory, [ValidateSet("main","franchise")][string]$Dashboard = "main")
 $ErrorActionPreference = "Stop"
 $srcRepo = Split-Path $PSScriptRoot -Parent          # the design (template) always comes from here
 $configs = @{
@@ -94,11 +94,48 @@ if ($new -gt 0 -or $changed.Count -gt 0 -or -not (Test-Path $lastUpPath)) { [IO.
 $prevJson = if (Test-Path $prevPath) { [IO.File]::ReadAllText($prevPath) } else { "[]" }
 $prevLabel = if (Test-Path $prevLabelPath) { [IO.File]::ReadAllText($prevLabelPath).Trim() } else { "" }
 
+# Inventory from "Riga Inventory.xlsx" (OneDrive, filled by Avik) for the forecast's stock plan.
+# Only SKU, stock, in transit, arrival date and lead time go into the public page - never cost prices.
+$invJson = "null"; $prevInvJson = "null"
+if ($Dashboard -eq "main") {
+  $lastInvPath = Join-Path $priv "last-inv.json"; $prevInvPath = Join-Path $priv "prev-inv.json"
+  # when this upload moved the "previous" snapshot forward, the inventory used last time becomes the previous inventory too
+  if (($new -gt 0 -or $changed.Count -gt 0) -and (Test-Path $lastInvPath)) { Copy-Item $lastInvPath $prevInvPath -Force }
+  if (-not $Inventory) { $Inventory = Join-Path $(if ($env:OneDrive) { $env:OneDrive } else { $env:USERPROFILE }) "Riga Inventory.xlsx" }
+  if (Test-Path -LiteralPath $Inventory) {
+    try {
+      . (Join-Path $PSScriptRoot "read-xlsx.ps1")
+      $inv = @(Read-XlsxSheet -Path $Inventory -Sheet "Inventory")
+      $hdr = $inv[0].PSObject.Properties.Name
+      $hc = { param($like) $hdr | Where-Object { $_ -like $like } | Select-Object -First 1 }
+      $hS = & $hc "SKU*"; $hSt = & $hc "Current stock*"; $hTr = & $hc "In transit*"; $hAr = & $hc "Expected arrival*"; $hLd = & $hc "Supplier lead*"
+      $num = { param($v) if ($null -eq $v -or "$v".Trim() -eq "") { $null } else { [math]::Round([double]$v) } }
+      $items = [ordered]@{}
+      foreach ($r in $inv) {
+        $k = ("" + $r.$hS).Trim(); if (-not $k) { continue }
+        $st = & $num $r.$hSt; $tr = & $num $r.$hTr; $ld = & $num $r.$hLd
+        $ar = ("" + $r.$hAr).Trim()
+        if ($ar -match '^\d+(\.\d+)?$') { $ar = [datetime]::FromOADate([double]$ar).ToString("yyyy-MM-dd") }   # Excel stores dates as numbers
+        if ($null -eq $st -and $null -eq $tr) { continue }   # SKU listed but not filled yet
+        if ($items.Contains($k)) { continue }                 # duplicate row: first filled one wins
+        $items[$k] = @($st, $tr, $ar, $ld)
+      }
+      $asOf = (Get-Item -LiteralPath $Inventory).LastWriteTime.ToString("d MMM, h:mm tt")
+      $invJson = ConvertTo-Json -InputObject ([ordered]@{ asOf = $asOf; items = $items }) -Compress -Depth 4
+      [IO.File]::WriteAllText($lastInvPath, $invJson, (New-Object Text.UTF8Encoding $false))
+      Write-Output "INVENTORY: $($items.Count) SKUs from $(Split-Path $Inventory -Leaf) (saved $asOf)"
+      $noTransit = @($items.Values | Where-Object { $null -eq $_[1] }).Count
+      if ($noTransit -eq $items.Count) { Write-Output "INVENTORY_NOTE: 'In transit' is empty for every SKU." }
+    } catch { Write-Output "INVENTORY_FAILED: $($_.Exception.Message) (the page falls back to typed-in stock)" }
+  } else { Write-Output "INVENTORY_MISSING: $Inventory not found (the page falls back to typed-in stock)" }
+  if (Test-Path $prevInvPath) { $prevInvJson = [IO.File]::ReadAllText($prevInvPath) } elseif ($invJson -ne "null") { $prevInvJson = $invJson }
+}
+
 $json = To-Json $all
 $from =& $fmt $all[0].date; $to = & $fmt $all[-1].date
 $label = "Data: Meesho orders · $from – $to · updated $((Get-Date).ToString('d MMM yyyy, h:mm tt'))"
 $tpl = [IO.File]::ReadAllText((Join-Path $srcRepo "src\template.html"))
-$html = $tpl.Replace("__PREV_ROWS__", $prevJson).Replace("__PREV_LABEL__", $prevLabel).Replace("__ROWS__", $json).Replace("__LABEL__", $label).Replace("__FROM__", $cfg.from).Replace("__EYEBROW__", $cfg.eyebrow).Replace("__DOCTITLE__", $cfg.title)
+$html = $tpl.Replace("__PREV_INV__", $prevInvJson).Replace("__INV__", $invJson).Replace("__PREV_ROWS__", $prevJson).Replace("__PREV_LABEL__", $prevLabel).Replace("__ROWS__", $json).Replace("__LABEL__", $label).Replace("__FROM__", $cfg.from).Replace("__EYEBROW__", $cfg.eyebrow).Replace("__DOCTITLE__", $cfg.title)
 [IO.File]::WriteAllText((Join-Path $repo "index.html"), $html, (New-Object Text.UTF8Encoding $false))
 
 # summary for Claude to explain

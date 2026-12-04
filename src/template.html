@@ -351,7 +351,7 @@ tr.sel td{background:var(--pale)}
   </div>
   <div class="card c12 reveal">
     <h2>Stock plan</h2>
-    <p class="q">How much of each SKU you need until the end of the forecast, plus a cushion to cover the restock time. Type your real stock into the boxes. They are saved in this browser.</p>
+    <p class="q" id="fcStockQ"></p>
     <div id="fcStock" style="overflow-x:auto"></div>
     <p class="fcnote" id="fcStockN"></p>
   </div>
@@ -394,6 +394,8 @@ const FROM_DATE = "__FROM__";   /* if set, the page only ever shows orders on/af
 const DEFAULT_LABEL = "__LABEL__";
 const PREV_ROWS = __PREV_ROWS__;   /* the data as it was at the previous Meesho upload, for the forecast "change since last upload" */
 const PREV_LABEL = "__PREV_LABEL__";
+const INV = __INV__;             /* stock from "Riga Inventory.xlsx": {asOf, items:{SKU:[on hand, in transit, arrival, lead days]}} or null */
+const PREV_INV = __PREV_INV__;   /* the inventory used at the previous upload, for the change numbers */
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- hero text animation ---------- */
@@ -937,7 +939,7 @@ function fcRun(B,sc){
   return series;
 }
 /* everything the forecast shows, worked out for one data set (today's, or the previous upload's) */
-function fcCalc(data){
+function fcCalc(data,inv){
   const B=fcBase(data), runs={}; Object.keys(FC_SCEN).forEach(k=>runs[k]=fcRun(B,k));
   const S=runs[fcScen], m1=B.last.slice(0,7), m2=B.end.slice(0,7);
   const sumM=(ser,m)=>d3.sum(ser.filter(x=>x.d.startsWith(m)),x=>x.n);
@@ -946,7 +948,7 @@ function fcCalc(data){
   const months={}; Object.keys(FC_SCEN).forEach(k=>{const s=runs[k];
     months[k]={[m1]:{o:act1.length+sumM(s,m1),v:act1V+sumM(s,m1)*B.avgVal,toCome:sumM(s,m1)},[m2]:{o:sumM(s,m2),v:sumM(s,m2)*B.avgVal}};});
   const endS=S[S.length-1];
-  return {B,runs,S,m1,m2,act1,months,endS,speed:B.A0+B.O0,R:endS.R,orgShare:endS.org/endS.n,stock:fcStockRows(B,S,m1,m2)};
+  return {B,runs,S,m1,m2,act1,months,endS,speed:B.A0+B.O0,R:endS.R,orgShare:endS.org/endS.n,stock:fcStockRows(B,S,m1,m2,inv)};
 }
 /* ▲▼ change since the last upload, shown above a number */
 const dl=(cur,prev,fmt=v=>Math.round(v).toLocaleString("en-IN"),eps=.5)=>{
@@ -967,7 +969,7 @@ function forecast(){
   d3.select("#fcScen").selectAll("button").data(Object.keys(FC_SCEN)).join("button").attr("class",k=>"chip"+(k===fcScen?" on":"")).text(k=>FC_SCEN[k].label)
     .on("click",(e,k)=>{fcScen=k;forecast();});
   if(PREV_ALL===null) PREV_ALL=mapRows(PREV_ROWS||[]);
-  const C=fcCalc(ALL), P=PREV_ALL.length>=50?fcCalc(PREV_ALL):null;
+  const C=fcCalc(ALL,INV), P=PREV_ALL.length>=50?fcCalc(PREV_ALL,PREV_INV||INV):null;
   const {B,runs,S,m1,m2,act1}=C, n1=mName(B.last), n2=mName(B.end), cur=[C.months[fcScen][m1],C.months[fcScen][m2]];
   const pm=(k,m,f)=>P&&P.months[k][m]?P.months[k][m][f]:null;
   const pk=k=>k==="lost"?(P?P.B.lostRate:null):null;
@@ -997,7 +999,7 @@ function forecast(){
     ["3 · Ratings bring organic orders",`When your ratings double, organic orders grow about ${Math.round((Math.pow(2,FC_SCEN.cautious.e)-1)*100)}% (cautious), ${Math.round((Math.pow(2,FC_SCEN.expected.e)-1)*100)}% (expected) or ${Math.round((Math.pow(2,FC_SCEN.strong.e)-1)*100)}% (strong). This growth is capped at 6× today's level. Better ratings also help ads convert a little better.`],
     ["4 · Season",`Orders get an 8% lift from 20–31 Dec for Christmas and New Year gifting, and a 10% dip from 1–7 Jan, when spending slows after the holidays.`],
     ["5 · Value",`Each future order is valued at your recent SKU mix and price: about ${inr(B.avgVal)} per order (supplier price). ${pct(B.lostRate)} of orders are lost to cancellation or RTO, based on orders that are at least 2 weeks old.`],
-    ["6 · Stock",`Stock leaves the shelf for every order except cancellations (${pct(B.cancRate)} recently). RTO parcels come back late and are not counted on. The cushion covers ${FC.lead} days of sales at the end-of-forecast speed, while new stock is on its way.`],
+    ["6 · Stock",`${INV&&INV.items?`Stock on hand and in transit come from the Riga Inventory Excel (saved ${INV.asOf}). `:""}Stock leaves the shelf for every order except cancellations (${pct(B.cancRate)} recently). RTO parcels come back late and are not counted on. The cushion covers ${FC.lead} days of sales at the end-of-forecast speed, while new stock is on its way.`],
     ["Keep in mind",`This is a model, not a promise. It assumes the star rating stays at 4.0 or above, stock never runs out and ad money keeps flowing. It updates itself every time you add a new Meesho file.`]
   ].map(d=>`<div><b>${d[0]}</b><br>${d[1]}</div>`).join("");
 }
@@ -1048,20 +1050,29 @@ function fcRatings(B,runs){
   const S=runs[fcScen], e=S[S.length-1], mid=S.find(s=>s.d===monthEnd(B.last))||S[0];
   document.getElementById("fcRateN").innerHTML=`<div><b>${Math.round(mid.R)}</b>ratings by ${fmtD(mid.d)}</div><div><b>${Math.round(e.R)}</b>ratings by ${fmtD(e.d)}</div><div><b>${B.O0.toFixed(1)} → ${e.org.toFixed(1)}</b>free (organic) orders a day</div>`;
 }
-function fcStockRows(B,S,m1,m2){
-  const ship=1-B.cancRate, endRate=d3.mean(S.slice(-7),s=>s.n), rows=new Map();
-  const skus=[...new Set([...B.mix.keys(),...Object.keys(FC.stock)])].map(k=>({k,s:B.mix.get(k)||0})).sort((a,b)=>b.s-a.s);
-  skus.forEach(({k,s})=>{
-    const st=FC.stock[k]||[FC.other,0], have=(+st[0]||0)+(+st[1]||0);
-    const need1=d3.sum(S.filter(x=>x.d.startsWith(m1)),x=>x.n)*s*ship, need2=d3.sum(S.filter(x=>x.d.startsWith(m2)),x=>x.n)*s*ship;
-    const buf=endRate*s*ship*FC.lead, need=need1+need2+buf, gap=have-need;
-    let left=have,out=null; for(const x of S){left-=x.n*s*ship;if(left<0){out=x.d;break;}}
+/* stock source: the Riga Inventory Excel (read by /meesho) or, if that is missing, the typed-in boxes */
+const skuKey = s => (s||"").replace(/\s+/g,"").toUpperCase();
+function invMap(inv){ if(!inv||!inv.items) return null; const m=new Map();
+  Object.entries(inv.items).forEach(([k,v])=>m.set(skuKey(k),{onHand:+v[0]||0,transit:+v[1]||0,arrive:v[2]||"",lead:+v[3]||null,found:true})); return m; }
+function fcStockRows(B,S,m1,m2,inv){
+  const ship=1-B.cancRate, endRate=d3.mean(S.slice(-7),s=>s.n), rows=new Map(), im=invMap(inv);
+  const src=k=>{ if(im) return im.get(skuKey(k))||{onHand:0,transit:0,arrive:"",lead:null,found:false};
+    const st=FC.stock[k]||[FC.other,0]; return {onHand:+st[0]||0,transit:+st[1]||0,arrive:"",lead:null,found:true,st}; };
+  const keys=im?[...B.mix.keys()]:[...new Set([...B.mix.keys(),...Object.keys(FC.stock)])];
+  keys.map(k=>({k,s:B.mix.get(k)||0})).sort((a,b)=>b.s-a.s).forEach(({k,s})=>{
+    const x=src(k), lead=x.lead||FC.lead, have=x.onHand+x.transit;
+    const need1=d3.sum(S.filter(y=>y.d.startsWith(m1)),y=>y.n)*s*ship, need2=d3.sum(S.filter(y=>y.d.startsWith(m2)),y=>y.n)*s*ship;
+    const buf=endRate*s*ship*lead, need=need1+need2+buf, gap=have-need;
+    /* walk day by day; stock in transit joins on its arrival date (or at once if no date is given) */
+    let added=!x.arrive||!x.transit, left=x.onHand+(added?x.transit:0), out=null;
+    for(const y of S){ if(!added&&y.d>=x.arrive){left+=x.transit;added=true;} left-=y.n*s*ship; if(left<0){out=y.d;break;} }
+    if(!added) left+=x.transit;
     if(!out&&s>0){const extra=Math.floor(left/(endRate*s*ship));out=extra<400?addD(B.end,extra+1):null;}
-    rows.set(k,{k,s,st,need1,need2,buf,need,gap,out,orderBy:out?addD(out,-FC.lead):null,daily:(B.A0+B.O0)*s});});
+    rows.set(k,{k,s,...x,lead,need1,need2,buf,need,gap,out,orderBy:out?addD(out,-lead):null,daily:(B.A0+B.O0)*s});});
   return rows;
 }
 function fcStock(C,P,n1,n2){
-  const B=C.B, rows=[...C.stock.values()], today=isoLocal(new Date());
+  const B=C.B, rows=[...C.stock.values()], today=isoLocal(new Date()), fromXl=!!(INV&&INV.items);
   const pr=k=>P?P.stock.get(k):null;
   /* same month in both? (the "rest of month" and "next month" columns only compare like with like) */
   const same=P&&P.m1===C.m1&&P.m2===C.m2;
@@ -1072,20 +1083,27 @@ function fcStock(C,P,n1,n2){
     let d=""; if(p){const pBuy=p.gap<0, pv=pBuy?Math.ceil(-p.gap):Math.floor(p.gap);
       d=pBuy===isBuy?dl(v,pv):`<span class="dl flat">was ${pBuy?"Buy":"Spare"} ${pv}</span>`;}
     return `<td class="n ${isBuy?"bad":"good"}">${w(d)}${isBuy?"Buy":"Spare"} ${v}</td>`;};
-  document.getElementById("fcStock").innerHTML=`<table><thead><tr><th>SKU</th><th>Product</th><th class="n">Share</th><th class="n">Sells / day now</th><th class="n">Need rest of ${n1}</th><th class="n">Need ${n2}</th><th class="n">Cushion (${FC.lead} days)</th><th class="n">Total need</th><th class="n">On hand</th><th class="n">En route</th><th class="n">Buy / spare</th><th>Runs out</th><th>Order by</th></tr></thead><tbody>${
+  const stockCells=(r,p)=>fromXl
+    ? `<td class="n">${w(p?dl(r.onHand,p.onHand):"")}${r.found?r.onHand.toLocaleString("en-IN"):`<span class="dl dn" title="This SKU has no stock number in the Excel">not in Excel</span>`}</td>
+       <td class="n">${w(p?dl(r.transit,p.transit):"")}${r.transit?r.transit.toLocaleString("en-IN"):"—"}${r.transit&&r.arrive?`<div class="fcnote" style="margin:0;font-size:12px">arrives ${fmtD(r.arrive)}</div>`:""}</td>`
+    : `<td class="n">${cell(r.k,0,r.st[0])}</td><td class="n">${cell(r.k,1,r.st[1])}</td>`;
+  document.getElementById("fcStockQ").innerHTML=fromXl
+    ? `How much of each SKU you need until the end of the forecast, plus a cushion to cover the restock time. <b>Stock comes from the "Riga Inventory" Excel</b> (saved ${INV.asOf}). To change it, update the Excel and run <b>/meesho</b>.`
+    : `How much of each SKU you need until the end of the forecast, plus a cushion to cover the restock time. The Riga Inventory Excel was not found, so type your real stock into the boxes. They are saved in this browser.`;
+  document.getElementById("fcStock").innerHTML=`<table><thead><tr><th>SKU</th><th>Product</th><th class="n">Share</th><th class="n">Sells / day now</th><th class="n">Need rest of ${n1}</th><th class="n">Need ${n2}</th><th class="n">Cushion (restock time)</th><th class="n">Total need</th><th class="n">On hand</th><th class="n">In transit</th><th class="n">Buy / spare</th><th>Runs out</th><th>Order by</th></tr></thead><tbody>${
     rows.map(r=>{const p=pr(r.k);return `<tr><td><b>${r.k}</b></td><td>${nm(r.k)}</td>
       <td class="n">${w(p?dlPts(r.s,p.s):"")}${pct(r.s)}</td>
       <td class="n">${w(p?dl(r.daily,p.daily,v=>v.toFixed(1),.05):"")}${r.daily.toFixed(1)}</td>
       <td class="n">${w(p&&same?dl(r.need1,p.need1):"")}${Math.round(r.need1)}</td>
       <td class="n">${w(p&&same?dl(r.need2,p.need2):"")}${Math.round(r.need2)}</td>
-      <td class="n">${w(p?dl(r.buf,p.buf):"")}${Math.round(r.buf)}</td>
+      <td class="n">${w(p?dl(r.buf,p.buf):"")}${Math.round(r.buf)}${r.lead!==FC.lead?`<div class="fcnote" style="margin:0;font-size:12px">${r.lead} days</div>`:""}</td>
       <td class="n">${w(p&&same?dl(r.need,p.need):"")}<b>${Math.round(r.need)}</b></td>
-      <td class="n">${cell(r.k,0,r.st[0])}</td><td class="n">${cell(r.k,1,r.st[1])}</td>
+      ${stockCells(r,p)}
       ${buyCell(r,p)}
       <td>${w(p?dlDate(r.out,p.out):"")}${r.out?fmtD(r.out):"Not before Feb"}</td>
       <td class="${r.orderBy&&r.orderBy<=today?"bad":""}">${w(p?dlDate(r.orderBy,p.orderBy):"")}${r.orderBy?(r.orderBy<=today?"Now":fmtD(r.orderBy)):"—"}</td></tr>`;}).join("")}</tbody></table>`;
-  const buy=rows.filter(r=>r.gap<0);
-  document.getElementById("fcStockN").innerHTML=`Scenario: <b>${FC_SCEN[fcScen].label}</b>. Stock left on the shelf for orders, minus the ${pct(B.cancRate)} that get cancelled. SKUs you did not type a number for are set to ${FC.other} units. ${buy.length?`<b style="color:var(--bad)">${buy.length} SKU${buy.length>1?"s":""} need buying: ${buy.map(r=>`${r.k} (${Math.ceil(-r.gap)})`).join(", ")}.</b>`:"<b style=\"color:var(--ok)\">Every SKU is covered.</b>"} "Runs out" counts en-route stock as already here. For dates, ▲ means later (more time), ▼ means sooner.`;
+  const buy=rows.filter(r=>r.gap<0), missing=rows.filter(r=>!r.found), noTr=fromXl&&!rows.some(r=>r.transit);
+  document.getElementById("fcStockN").innerHTML=`Scenario: <b>${FC_SCEN[fcScen].label}</b>. Stock left on the shelf for orders, minus the ${pct(B.cancRate)} that get cancelled. ${fromXl?`Restock time is ${FC.lead} days unless the Excel gives a supplier lead time for that SKU.`:`SKUs you did not type a number for are set to ${FC.other} units.`} ${buy.length?`<b style="color:var(--bad)">${buy.length} SKU${buy.length>1?"s":""} need buying: ${buy.map(r=>`${r.k} (${Math.ceil(-r.gap)})`).join(", ")}.</b>`:"<b style=\"color:var(--ok)\">Every SKU is covered.</b>"}${missing.length?` <b style="color:var(--bad)">Not in the Excel (counted as 0): ${missing.map(r=>r.k).join(", ")}.</b>`:""}${noTr?` <b>"In transit" is empty in the Excel</b>, so stock on its way is not counted yet.`:""} In-transit stock joins on its arrival date, or at once if no date is given. For dates, ▲ means later (more time), ▼ means sooner.`;
   document.querySelectorAll("#fcStock input.stk").forEach(inp=>inp.addEventListener("change",()=>{const k=inp.dataset.k,i=+inp.dataset.i;FC.stock[k]=FC.stock[k]||[FC.other,0];FC.stock[k][i]=Math.max(0,+inp.value||0);fcSave();forecast();}));
 }
 document.getElementById("fcR").addEventListener("change",e=>{FC.R=Math.max(1,+e.target.value||FC_DEF.R);fcSave();forecast();});
