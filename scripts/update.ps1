@@ -25,44 +25,80 @@ if (-not $Csv) {
 Write-Output "FILE: $(Split-Path $Csv -Leaf)"
 Copy-Item $Csv (Join-Path $priv "raw") -Force   # private archive, never pushed
 
-$rows = @(Import-Csv $Csv)
-if ($rows.Count -eq 0) { throw "The CSV is empty." }
-$cols = $rows[0].PSObject.Properties.Name
-function Find-Col($like) { $cols | Where-Object { $_ -like $like } | Select-Object -First 1 }
-$cId = Find-Col "Sub Order No*"; $cDate = Find-Col "Order Date*"; $cSrc = Find-Col "Order source*"
-$cStat = Find-Col "Reason for Credit*"; $cState = Find-Col "Customer State*"; $cSku = Find-Col "SKU"
-$cPrice = Find-Col "*Discounted Price*"; $cQty = Find-Col "Quantity*"
-foreach ($c in @($cId, $cDate, $cState, $cSku)) { if (-not $c) { throw "This does not look like a Meesho orders CSV (missing a key column)." } }
+# merge one Meesho CSV into a master table (one line per order, newest status wins)
+function Merge-Csv($path, $master, $stats) {
+  $rows = @(Import-Csv $path)
+  if ($rows.Count -eq 0) { throw "The CSV is empty: $(Split-Path $path -Leaf)" }
+  $cols = $rows[0].PSObject.Properties.Name
+  $fc = { param($like) $cols | Where-Object { $_ -like $like } | Select-Object -First 1 }
+  $cId = & $fc "Sub Order No*"; $cDate = & $fc "Order Date*"; $cSrc = & $fc "Order source*"
+  $cStat = & $fc "Reason for Credit*"; $cState = & $fc "Customer State*"; $cSku = & $fc "SKU"
+  $cPrice = & $fc "*Discounted Price*"; $cQty = & $fc "Quantity*"
+  foreach ($c in @($cId, $cDate, $cState, $cSku)) { if (-not $c) { throw "This does not look like a Meesho orders CSV (missing a key column)." } }
+  foreach ($r in $rows) {
+    $id = $r.$cId; if (-not $id) { continue }
+    if ($cfg.from -and ($r.$cDate).Substring(0, 10) -lt $cfg.from) { $stats.skipped++; continue }
+    $o = [pscustomobject]@{
+      id = $id; date = ($r.$cDate).Substring(0, 10)
+      src = $(if ($cSrc -and $r.$cSrc) { "Ad" } else { "Organic" })
+      status = $(if ($cStat) { $r.$cStat } else { "" }); state = $r.$cState; sku = $r.$cSku
+      price = $(if ($cPrice) { $r.$cPrice } else { "0" }); qty = $(if ($cQty) { $r.$cQty } else { "1" })
+    }
+    if ($master.ContainsKey($id)) { $old = $master[$id].status; if ($old -ne $o.status) { $k = "$old -> $($o.status)"; $stats.changed[$k] = 1 + [int]$stats.changed[$k] } } else { $stats.new++ }
+    $master[$id] = $o
+  }
+}
+# public form of the data: no order IDs
+function To-Json($rows) {
+  $arr = foreach ($m in @($rows | Sort-Object date, id)) { , @($m.date, $m.src, $m.status, $m.state, $m.sku, ($m.price -as [double]), ($m.qty -as [int])) }
+  if (-not $arr) { return "[]" }
+  ConvertTo-Json -InputObject @($arr) -Compress -Depth 3
+}
+$fmt = { param($d) ([datetime]::ParseExact($d, "yyyy-MM-dd", $null)).ToString("d MMM yyyy") }
 
-# master list: one line per order, newest status wins (private, keeps order IDs for de-duplication)
 $masterPath = Join-Path $priv "master.csv"
+$prevPath = Join-Path $priv "prev.json"; $prevLabelPath = Join-Path $priv "prev-label.txt"; $lastUpPath = Join-Path $priv "last-upload.txt"
 $master = @{}
 if (Test-Path $masterPath) { Import-Csv $masterPath | ForEach-Object { $master[$_.id] = $_ } }
-$before = $master.Count; $new = 0; $skipped = 0; $changed = @{}
-foreach ($r in $rows) {
-  $id = $r.$cId; if (-not $id) { continue }
-  if ($cfg.from -and ($r.$cDate).Substring(0, 10) -lt $cfg.from) { $skipped++; continue }
-  $o = [pscustomobject]@{
-    id = $id; date = ($r.$cDate).Substring(0, 10)
-    src = $(if ($cSrc -and $r.$cSrc) { "Ad" } else { "Organic" })
-    status = $(if ($cStat) { $r.$cStat } else { "" }); state = $r.$cState; sku = $r.$cSku
-    price = $(if ($cPrice) { $r.$cPrice } else { "0" }); qty = $(if ($cQty) { $r.$cQty } else { "1" })
-  }
-  if ($master.ContainsKey($id)) { $old = $master[$id].status; if ($old -ne $o.status) { $k = "$old -> $($o.status)"; $changed[$k] = 1 + [int]$changed[$k] } } else { $new++ }
-  $master[$id] = $o
-}
+$oldRows = @($master.Values)
+$before = $master.Count
+$stats = @{ new = 0; skipped = 0; changed = @{} }
+Merge-Csv $Csv $master $stats
+$new = $stats.new; $skipped = $stats.skipped; $changed = $stats.changed
 if ($master.Count -eq 0) { Write-Output "NO_ORDERS: this file has no orders on/after $($cfg.from). Nothing to update."; exit 0 }
 $all = @($master.Values | Sort-Object date, id)
 $all | Export-Csv $masterPath -NoTypeInformation -Encoding UTF8
 
-# public data: no order IDs
-$arr = foreach ($m in $all) { , @($m.date, $m.src, $m.status, $m.state, $m.sku, ($m.price -as [double]), ($m.qty -as [int])) }
-$json = ConvertTo-Json -InputObject @($arr) -Compress -Depth 3
-$fmt = { param($d) ([datetime]::ParseExact($d, "yyyy-MM-dd", $null)).ToString("d MMM yyyy") }
-$from = & $fmt $all[0].date; $to = & $fmt $all[-1].date
+# "previous upload" snapshot for the forecast's change-since-last-upload numbers.
+# Only moves forward when this file actually changed something, so re-running the same file keeps the comparison.
+if (($new -gt 0 -or $changed.Count -gt 0) -and $oldRows.Count -gt 0) {
+  [IO.File]::WriteAllText($prevPath, (To-Json $oldRows), (New-Object Text.UTF8Encoding $false))
+  $lastUp = if (Test-Path $lastUpPath) { (Get-Content $lastUpPath -Raw).Trim() } else { "" }
+  $oldLast = ($oldRows | Sort-Object date | Select-Object -Last 1).date
+  $pl = "data to $(& $fmt $oldLast)" + $(if ($lastUp) { ", uploaded $lastUp" } else { "" })
+  [IO.File]::WriteAllText($prevLabelPath, $pl, (New-Object Text.UTF8Encoding $false))
+}
+elseif (-not (Test-Path $prevPath)) {
+  # first run with this feature: rebuild the previous state by replaying every archived file except this one
+  $pm = @{}; $ps = @{ new = 0; skipped = 0; changed = @{} }
+  $leaf = Split-Path $Csv -Leaf
+  $olds = @(Get-ChildItem (Join-Path $priv "raw") -Filter "*.csv" | Where-Object { $_.Name -ne $leaf } | Sort-Object LastWriteTime)
+  foreach ($o in $olds) { Merge-Csv $o.FullName $pm $ps }
+  if ($pm.Count -gt 0) {
+    [IO.File]::WriteAllText($prevPath, (To-Json $pm.Values), (New-Object Text.UTF8Encoding $false))
+    $oldLast = ($pm.Values | Sort-Object date | Select-Object -Last 1).date
+    [IO.File]::WriteAllText($prevLabelPath, "data to $(& $fmt $oldLast), uploaded $($olds[-1].LastWriteTime.ToString('d MMM, h:mm tt'))", (New-Object Text.UTF8Encoding $false))
+  }
+}
+if ($new -gt 0 -or $changed.Count -gt 0 -or -not (Test-Path $lastUpPath)) { [IO.File]::WriteAllText($lastUpPath, (Get-Date).ToString('d MMM, h:mm tt')) }
+$prevJson = if (Test-Path $prevPath) { [IO.File]::ReadAllText($prevPath) } else { "[]" }
+$prevLabel = if (Test-Path $prevLabelPath) { [IO.File]::ReadAllText($prevLabelPath).Trim() } else { "" }
+
+$json = To-Json $all
+$from =& $fmt $all[0].date; $to = & $fmt $all[-1].date
 $label = "Data: Meesho orders · $from – $to · updated $((Get-Date).ToString('d MMM yyyy, h:mm tt'))"
 $tpl = [IO.File]::ReadAllText((Join-Path $srcRepo "src\template.html"))
-$html = $tpl.Replace("__ROWS__", $json).Replace("__LABEL__", $label).Replace("__FROM__", $cfg.from).Replace("__EYEBROW__", $cfg.eyebrow).Replace("__DOCTITLE__", $cfg.title)
+$html = $tpl.Replace("__PREV_ROWS__", $prevJson).Replace("__PREV_LABEL__", $prevLabel).Replace("__ROWS__", $json).Replace("__LABEL__", $label).Replace("__FROM__", $cfg.from).Replace("__EYEBROW__", $cfg.eyebrow).Replace("__DOCTITLE__", $cfg.title)
 [IO.File]::WriteAllText((Join-Path $repo "index.html"), $html, (New-Object Text.UTF8Encoding $false))
 
 # summary for Claude to explain
