@@ -902,7 +902,7 @@ const FC_DEF = {R:104,lead:21,stock:{"RE22-G":[1400,0],"RE15-G":[150,300],"RB16-
 /* in transit Danish told us about (4 Dec 2026); used only while the Excel has no in-transit number for that SKU and nothing is typed */
 const TRANSIT_SEED = {"RE15-G":[300,""],"RB16-G":[250,""]};
 let FC = (()=>{try{return Object.assign(JSON.parse(JSON.stringify(FC_DEF)),JSON.parse(localStorage.getItem("rigaFc")||"{}"));}catch(e){return JSON.parse(JSON.stringify(FC_DEF));}})();
-let fcScen = "expected";
+let fcScen = "expected", fcTyping = null;
 const fcSave = () => { try{localStorage.setItem("rigaFc",JSON.stringify(FC));}catch(e){} };
 const addD = (d,n) => { const x=new Date(d+"T00:00:00"); x.setDate(x.getDate()+n); return isoLocal(x); };
 const monthEnd = d => { const x=new Date(d.slice(0,7)+"-01T00:00:00"); x.setMonth(x.getMonth()+1); x.setDate(0); return isoLocal(x); };
@@ -1113,11 +1113,33 @@ function fcStock(C,P,n1,n2){
   const buy=rows.filter(r=>r.gap<0), missing=rows.filter(r=>!r.found), noTr=fromXl&&!rows.some(r=>r.transit);
   document.getElementById("fcStockN").innerHTML=`Scenario: <b>${FC_SCEN[fcScen].label}</b>. Stock left on the shelf for orders, minus the ${pct(B.cancRate)} that get cancelled. ${fromXl?`Restock time is ${FC.lead} days unless the Excel gives a supplier lead time for that SKU.`:`SKUs you did not type a number for are set to ${FC.other} units.`} ${buy.length?`<b style="color:var(--bad)">${buy.length} SKU${buy.length>1?"s":""} need buying: ${buy.map(r=>`${r.k} (${Math.ceil(-r.gap)})`).join(", ")}.</b>`:"<b style=\"color:var(--ok)\">Every SKU is covered.</b>"}${missing.length?` <b style="color:var(--bad)">Not in the Excel (counted as 0): ${missing.map(r=>r.k).join(", ")}.</b>`:""}${noTr?` "In transit" is empty in the Excel, so the in-transit numbers here are typed on this page.`:""} <b>In transit is editable:</b> type units and an arrival date. It is saved in this browser and wins over the Excel. Clear the units box to go back to the Excel number. In-transit stock joins on its arrival date, or at once if no date is given. For dates, ▲ means later (more time), ▼ means sooner.`;
   /* typed in-transit: saved in this browser; clear the units box to go back to the Excel */
-  const saveTr=k=>{ const q=document.querySelector(`#fcStock input.tr[data-k="${k}"]`), d=document.querySelector(`#fcStock input.trd[data-k="${k}"]`);
-    FC.transit=FC.transit||{}; if(q.value==="") delete FC.transit[k]; else FC.transit[k]=[Math.max(0,+q.value||0),d.value||""]; fcSave(); forecast(); };
-  document.querySelectorAll("#fcStock input.tr, #fcStock input.trd").forEach(inp=>inp.addEventListener("change",()=>{
-    if(inp.classList.contains("trd")){const q=document.querySelector(`#fcStock input.tr[data-k="${inp.dataset.k}"]`); if(q.value==="") q.value="0";}
-    saveTr(inp.dataset.k);}));
+  /* In transit is typed here. Saving redraws the table, so we put the cursor back into whichever box you are in
+     (target = the box you are moving to, if you just clicked another one). */
+  const box=el=>el&&el.matches&&el.matches("#fcStock input.tr, #fcStock input.trd")?{c:el.classList.contains("trd")?"trd":"tr",k:el.dataset.k}:null;
+  const saveTr=(k,target)=>{
+    const q=document.querySelector(`#fcStock input.tr[data-k="${k}"]`), d=document.querySelector(`#fcStock input.trd[data-k="${k}"]`);
+    if(!q||!d) return;
+    const qv=q.value.trim(), dv=d.value, old=(FC.transit||{})[k];
+    if(qv===""&&dv===""){ if(!old) return; delete FC.transit[k]; }
+    else { const nv=[Math.max(0,+qv||0),dv]; if(old&&old[0]===nv[0]&&(old[1]||"")===nv[1]) return; FC.transit=FC.transit||{}; FC.transit[k]=nv; }
+    const keep=box(target||document.activeElement), caret=keep&&keep.c==="tr"&&target==null;
+    fcSave(); forecast();
+    if(keep){ const el=document.querySelector(`#fcStock input.${keep.c}[data-k="${keep.k}"]`); if(el){ el.focus(); if(caret){const v=el.value; el.value=""; el.value=v;} } }
+  };
+  const dateOk=v=>v===""||(+v.slice(0,4)>=2020&&+v.slice(0,4)<=2100);
+  document.querySelectorAll("#fcStock input.tr").forEach(inp=>{
+    const k=inp.dataset.k;
+    /* updates while you type, after a short pause */
+    inp.addEventListener("input",()=>{ clearTimeout(fcTyping); fcTyping=setTimeout(()=>saveTr(k),450); });
+    /* leaving the box saves at once, and the cursor lands in the box you clicked */
+    inp.addEventListener("blur",e=>{ clearTimeout(fcTyping); saveTr(k,e.relatedTarget||document.body); });
+  });
+  document.querySelectorAll("#fcStock input.trd").forEach(inp=>{
+    const k=inp.dataset.k;
+    /* Chrome fires "change" after each part of the date (day, month, each year digit): wait until the year is real */
+    inp.addEventListener("change",()=>{ clearTimeout(fcTyping); if(dateOk(inp.value)) fcTyping=setTimeout(()=>saveTr(k),900); });
+    inp.addEventListener("blur",e=>{ clearTimeout(fcTyping); if(dateOk(inp.value)) saveTr(k,e.relatedTarget||document.body); });
+  });
   document.querySelectorAll("#fcStock input.stk:not(.tr):not(.trd)").forEach(inp=>inp.addEventListener("change",()=>{const k=inp.dataset.k,i=+inp.dataset.i;FC.stock[k]=FC.stock[k]||[FC.other,0];FC.stock[k][i]=Math.max(0,+inp.value||0);fcSave();forecast();}));
 }
 document.getElementById("fcR").addEventListener("change",e=>{FC.R=Math.max(1,+e.target.value||FC_DEF.R);fcSave();forecast();});
