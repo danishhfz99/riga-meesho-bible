@@ -154,6 +154,21 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
 .catc .s{font-size:13.5px;color:var(--mute);line-height:1.7}
 .catc .s b{color:var(--ink)}
 .catc svg{flex:none}
+/* FORECAST */
+.fcbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:18px}
+.fin{font:600 10.5px Unbounded;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);display:flex;gap:8px;align-items:center}
+.fin input,input.stk{font:700 14px "DM Sans";width:84px;min-height:34px;padding:0 10px;border-radius:12px;border:1px solid var(--line);color:var(--ink);background:#fff}
+input.stk{width:78px;text-align:right}
+.fin input:focus-visible,input.stk:focus-visible{outline:3px solid var(--red2);outline-offset:1px}
+.fck{margin-bottom:22px}
+.fck .kpi{opacity:1;transform:none}
+.fck .kpi::before{transform:scaleX(1)}
+.fck .kpi .v{font-size:clamp(18px,1.7vw,24px)}
+td.bad{color:var(--bad);font-weight:700} td.good{color:var(--ok);font-weight:700}
+tr.sel td{background:var(--pale)}
+.fcnote{font-size:14px;color:var(--mute);margin-top:10px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 26px;font-size:14.5px}
+.how b{color:var(--red)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal,.kpi,h1 .ch,.month .ch,.eyebrow,.meta{opacity:1!important;transform:none!important;filter:none!important}.month path{stroke-dashoffset:0}}
 </style>
 </head>
@@ -301,10 +316,51 @@ footer{margin-top:60px;color:var(--mute);font-size:13px;text-align:center}
   </div>
 </div>
 
-<div class="sec reveal"><span class="num">07</span><h3>What the data <span class="serif">is telling us</span></h3><span class="lineg"></span></div>
+<div id="fcAll">
+<div class="sec reveal"><span class="num">07</span><h3>The <span class="serif" id="fcMonths">forecast</span></h3><span class="lineg"></span></div>
+<div class="grid">
+  <div class="card c12 reveal" style="background:var(--card2)"><p style="margin:0;font-size:15px" id="fcIntro"></p></div>
+  <div class="card c12 reveal">
+    <div class="fcbar">
+      <div class="fg" id="fcScen"><span>Scenario</span></div>
+      <label class="fin">Shop ratings now <input type="number" id="fcR" min="1" step="1"></label>
+      <label class="fin">Restock time (days) <input type="number" id="fcLead" min="0" step="1"></label>
+    </div>
+    <div class="kpis fck" id="fcKpis"></div>
+    <h2>Daily orders: what happened, and what is coming</h2>
+    <p class="q">Solid bars are real orders. Light bars are the forecast for the chosen scenario. The dashed lines show the cautious and strong cases, so you can see the range.</p>
+    <div class="legend"><span><i style="background:var(--ad)"></i>Ad orders</span><span><i style="background:var(--org)"></i>Organic orders</span><span><i style="background:#e3aab3"></i>Forecast: ads</span><span><i style="background:#d9d0cc"></i>Forecast: organic</span><span><i style="background:none;border-top:2px dashed var(--ink);border-radius:0;height:0"></i>Cautious / strong</span></div>
+    <div id="fcChart"></div>
+  </div>
+  <div class="card c6 reveal">
+    <h2>The ratings flywheel</h2>
+    <p class="q">More orders → more ratings → better ranking → more organic orders. This is how fast your shop ratings grow in each scenario.</p>
+    <div id="fcRate"></div>
+    <div class="bellnote" id="fcRateN"></div>
+  </div>
+  <div class="card c6 reveal">
+    <h2>Month by month</h2>
+    <p class="q">All three scenarios. The chosen one is shaded.</p>
+    <div id="fcMonth" style="overflow-x:auto"></div>
+    <p class="fcnote">Value uses the supplier price from the Meesho file, the same as the rest of this page. <b>Kept</b> means after cancellations and RTO.</p>
+  </div>
+  <div class="card c12 reveal">
+    <h2>Stock plan</h2>
+    <p class="q">How much of each SKU you need until the end of the forecast, plus a cushion to cover the restock time. Type your real stock into the boxes. They are saved in this browser.</p>
+    <div id="fcStock" style="overflow-x:auto"></div>
+    <p class="fcnote" id="fcStockN"></p>
+  </div>
+  <div class="card c12 reveal" style="background:var(--card2)">
+    <h2>How this forecast works</h2>
+    <div class="how" style="margin-top:12px" id="fcHow"></div>
+  </div>
+</div>
+</div>
+
+<div class="sec reveal"><span class="num" id="numIns">08</span><h3>What the data <span class="serif">is telling us</span></h3><span class="lineg"></span></div>
 <div class="ins reveal" id="insights"></div>
 
-<div class="sec reveal"><span class="num">08</span><h3>The <span class="serif">ledger</span></h3><span class="lineg"></span></div>
+<div class="sec reveal"><span class="num" id="numLed">09</span><h3>The <span class="serif">ledger</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c12 reveal">
     <details open><summary>SKU table</summary><div id="tblSku" style="overflow-x:auto"></div></details>
@@ -418,7 +474,7 @@ function load(rows,label){
   if(dates.length){const mx=new Date(dates[dates.length-1]+"T00:00:00");mx.setDate(mx.getDate()-6);CUT7=isoLocal(mx);}
   setMonth(monthLabel(dates));
   document.getElementById("period").innerHTML = `${label} &nbsp;·&nbsp; ${ALL.length} orders &nbsp;·&nbsp; ${dates.length} day${dates.length>1?"s":""}`;
-  buildFilters(dates); ticker(); seal(); render();
+  buildFilters(dates); ticker(); seal(); render(); forecast();
 }
 function seal(){const el=document.getElementById("sealNum");d3.select(el).transition().delay(800).duration(2200).ease(d3.easeCubicOut).tween("t",()=>{const i=d3.interpolate(0,ALL.length);return t=>el.textContent=Math.round(i(t));});}
 function ticker(){
@@ -821,6 +877,165 @@ function tables(rows){
   document.getElementById("tblState").innerHTML=`<table><thead><tr><th>State</th><th>Region</th><th class="n">Orders</th><th class="n">Value</th><th class="n">Lost</th></tr></thead><tbody>${st.map(d=>`<tr><td><b>${d.k}</b></td><td>${d.reg}</td><td class="n">${d.n}</td><td class="n">${inr(d.val)}</td><td class="n">${d.c}</td></tr>`).join("")}</tbody></table>`;
 }
 
+/* ---------- FORECAST ----------
+   Base speed = last 7 days of orders (last 3 days count three times), ads and organic kept apart.
+   Flywheel: orders -> delivered (after ~7 days) -> ratings -> ranking -> more organic orders.
+   organic(t) = organic now x (ratings(t)/ratings now)^e   (capped at 6x)
+   ads(t)     = ads now x (1+drift)^t x (ratings ratio)^(e/4)   (better ratings make ads convert a bit better)   */
+const FC_SCEN = {cautious:{label:"Cautious",ad:-0.006,e:0.5,txt:"Ads slowly lose steam (−0.6% a day, like after the November spike) and ratings help only a little."},
+                 expected:{label:"Expected",ad:0,e:0.8,txt:"Ad orders hold at today's level, and ratings lift organic orders at a steady pace."},
+                 strong:{label:"Strong",ad:0.008,e:1.1,txt:"You raise the ad budget step by step (+0.8% a day) and ratings lift organic orders strongly."}};
+const FC_DEF = {R:104,lead:21,stock:{"RE22-G":[1400,0],"RE15-G":[150,300],"RB16-G":[200,250]},other:40};
+let FC = (()=>{try{return Object.assign(JSON.parse(JSON.stringify(FC_DEF)),JSON.parse(localStorage.getItem("rigaFc")||"{}"));}catch(e){return JSON.parse(JSON.stringify(FC_DEF));}})();
+let fcScen = "expected";
+const fcSave = () => { try{localStorage.setItem("rigaFc",JSON.stringify(FC));}catch(e){} };
+const addD = (d,n) => { const x=new Date(d+"T00:00:00"); x.setDate(x.getDate()+n); return isoLocal(x); };
+const monthEnd = d => { const x=new Date(d.slice(0,7)+"-01T00:00:00"); x.setMonth(x.getMonth()+1); x.setDate(0); return isoLocal(x); };
+const mName = d => new Date(d.slice(0,7)+"-01T00:00:00").toLocaleDateString("en-IN",{month:"long"});
+/* gentle season: Christmas / New Year gifting lift, then the early-January lull */
+const fcSeason = d => { const md=d.slice(5); return (md>="12-20"&&md<="12-31")?1.08:(md>="01-01"&&md<="01-07")?0.9:1; };
+const isDel = s => s==="DELIVERED"||s==="DOOR_STEP_EXCHANGED";
+
+function fcBase(){
+  const dates=[...new Set(ALL.map(r=>r.date))].sort(), last=dates[dates.length-1], first=dates[0];
+  const byD=d3.rollup(ALL,v=>({n:v.length,ad:v.filter(r=>r.src==="Ad").length}),r=>r.date);
+  let wA=0,wO=0,ws=0; for(let i=0;i<7;i++){const o=byD.get(addD(last,-i))||{n:0,ad:0},w=i<3?3:1;wA+=o.ad*w;wO+=(o.n-o.ad)*w;ws+=w;}
+  const cut=addD(last,-14), closed=ALL.filter(r=>r.date<=cut), recent=ALL.filter(r=>r.date>cut);
+  const delRate=closed.length>=30?closed.filter(r=>isDel(r.stat)).length/closed.length:.74;
+  const lostRate=closed.length>=30?closed.filter(r=>LOST(r.stat)).length/closed.length:.25;
+  const cancRate=recent.length?recent.filter(r=>r.stat==="CANCELLED").length/recent.length:.12;
+  const delivered=ALL.filter(r=>isDel(r.stat)).length;
+  const ratePerDel=Math.min(.6,delivered?FC.R/delivered:.25);
+  /* SKU mix: last 14 days; last 3 days count x3, days 4-7 count x2 */
+  const mix=new Map(); ALL.filter(r=>r.date>cut).forEach(r=>mix.set(r.sku,(mix.get(r.sku)||0)+(r.date>addD(last,-3)?3:r.date>addD(last,-7)?2:1)));
+  const mixT=d3.sum([...mix.values()])||1; mix.forEach((v,k)=>mix.set(k,v/mixT));
+  const price=new Map(d3.rollups(ALL,v=>{const rv=v.filter(r=>r.date>addD(last,-30));return d3.mean(rv.length?rv:v,r=>r.val);},r=>r.sku));
+  const avgVal=d3.sum([...mix.entries()],([k,s])=>s*(price.get(k)||0));
+  const hist=[]; for(let d=first;d<=last;d=addD(d,1)){const o=byD.get(d)||{n:0,ad:0};hist.push({d,ad:o.ad,org:o.n-o.ad,n:o.n});}
+  const end=monthEnd(addD(monthEnd(last),1));
+  return {last,first,end,byD,A0:wA/ws,O0:wO/ws,delRate,lostRate,cancRate,delivered,ratePerDel,mix,price,avgVal,hist};
+}
+function fcRun(B,sc){
+  const S=FC_SCEN[sc], fc=new Map(), series=[]; let R=FC.R, t=0;
+  const on=d=>B.byD.has(d)?B.byD.get(d).n:(fc.get(d)||0);
+  for(let d=addD(B.last,1);d<=B.end;d=addD(d,1)){
+    t++; R+=on(addD(d,-7))*B.delRate*B.ratePerDel;
+    const ratio=R/FC.R, s=fcSeason(d);
+    const ad=B.A0*Math.pow(1+S.ad,t)*Math.pow(ratio,S.e/4)*s, org=B.O0*Math.min(6,Math.pow(ratio,S.e))*s;
+    fc.set(d,ad+org); series.push({d,ad,org,n:ad+org,R});
+  }
+  return series;
+}
+function forecast(){
+  const wrap=document.getElementById("fcAll");
+  if(FROM_DATE||ALL.length<50){wrap.style.display="none";document.getElementById("numIns").textContent="07";document.getElementById("numLed").textContent="08";return;}
+  wrap.style.display="";
+  const rI=document.getElementById("fcR"), lI=document.getElementById("fcLead");
+  if(document.activeElement!==rI) rI.value=FC.R; if(document.activeElement!==lI) lI.value=FC.lead;
+  d3.select("#fcScen").selectAll("button").data(Object.keys(FC_SCEN)).join("button").attr("class",k=>"chip"+(k===fcScen?" on":"")).text(k=>FC_SCEN[k].label)
+    .on("click",(e,k)=>{fcScen=k;forecast();});
+  const B=fcBase(), runs={}; Object.keys(FC_SCEN).forEach(k=>runs[k]=fcRun(B,k));
+  const S=runs[fcScen], m1=B.last.slice(0,7), m2=B.end.slice(0,7), n1=mName(B.last), n2=mName(B.end);
+  document.getElementById("fcMonths").textContent=`${n1} & ${n2} forecast`;
+  const sumM=(ser,m)=>d3.sum(ser.filter(x=>x.d.startsWith(m)),x=>x.n);
+  const act1=ALL.filter(r=>r.date.startsWith(m1)), act1V=d3.sum(act1,r=>r.val);
+  const month=k=>{const s=runs[k];const o1=act1.length+sumM(s,m1),o2=sumM(s,m2);
+    return [{m:n1,o:o1,v:act1V+sumM(s,m1)*B.avgVal},{m:n2,o:o2,v:o2*B.avgVal}];};
+  const cur=month(fcScen), endS=S[S.length-1], first=S[0];
+  /* intro */
+  document.getElementById("fcIntro").innerHTML=`<b>Right now Riga sells about ${(B.A0+B.O0).toFixed(0)} orders a day on Meesho</b>: ${B.A0.toFixed(1)} from ads and ${B.O0.toFixed(1)} organic (based on the last 7 days, with the last 3 days counted three times). About <b>${pct(B.delRate)}</b> of orders get delivered, and roughly <b>1 in ${Math.round(1/B.ratePerDel)}</b> delivered orders leaves a rating (${FC.R} ratings from ${B.delivered} delivered orders). So every week of good sales adds ratings, ratings lift your ranking, and the ranking brings free organic orders. <b>${FC_SCEN[fcScen].label}:</b> ${FC_SCEN[fcScen].txt}`;
+  /* KPIs */
+  const k=[[`${n1} orders`,Math.round(cur[0].o).toLocaleString("en-IN"),`${act1.length} done + ${Math.round(sumM(S,m1))} to come`],
+    [`${n1} value`,inr(cur[0].v),`kept ≈ ${inr(cur[0].v*(1-B.lostRate))}`],
+    [`${n2} orders`,Math.round(cur[1].o).toLocaleString("en-IN"),`${(cur[1].o/new Date(+m2.slice(0,4),+m2.slice(5),0).getDate()).toFixed(0)} a day on average`],
+    [`${n2} value`,inr(cur[1].v),`kept ≈ ${inr(cur[1].v*(1-B.lostRate))}`],
+    [`Ratings by ${fmtD(B.end)}`,Math.round(endS.R).toLocaleString("en-IN"),`from ${FC.R} today`],
+    [`Organic share by ${fmtD(B.end)}`,pct(endS.org/endS.n),`now ${pct(B.O0/(B.A0+B.O0))} · ${endS.org.toFixed(0)} free orders a day`]];
+  document.getElementById("fcKpis").innerHTML=k.map(d=>`<div class="kpi in"><div class="l">${d[0]}</div><div class="v">${d[1]}</div><div class="n">${d[2]}</div></div>`).join("");
+  fcChart(B,runs); fcRatings(B,runs);
+  /* month table */
+  document.getElementById("fcMonth").innerHTML=`<table><thead><tr><th>Scenario</th><th>Month</th><th class="n">Orders (units)</th><th class="n">Delivered</th><th class="n">Gross value</th><th class="n">Kept value</th></tr></thead><tbody>${Object.keys(FC_SCEN).map(s=>month(s).map((r,i)=>`<tr class="${s===fcScen?"sel":""}"><td>${i?"":"<b>"+FC_SCEN[s].label+"</b>"}</td><td>${r.m}</td><td class="n">${Math.round(r.o).toLocaleString("en-IN")}</td><td class="n">${Math.round(r.o*(1-B.lostRate)).toLocaleString("en-IN")}</td><td class="n">${inr(r.v)}</td><td class="n">${inr(r.v*(1-B.lostRate))}</td></tr>`).join("")).join("")}</tbody></table>`;
+  fcStock(B,runs,n1,n2,m1,m2);
+  /* how */
+  document.getElementById("fcHow").innerHTML=[
+    ["1 · Today's speed",`We take the last 7 days of orders. The last 3 days count three times, because they show where things are heading. Ads and organic are kept separate: today ${B.A0.toFixed(1)} + ${B.O0.toFixed(1)} a day.`],
+    ["2 · Orders turn into ratings",`About ${pct(B.delRate)} of orders get delivered, around 7 days after the order. About ${pct(B.ratePerDel)} of delivered orders leave a rating. So the forecast adds new ratings day by day.`],
+    ["3 · Ratings bring organic orders",`When your ratings double, organic orders grow about ${Math.round((Math.pow(2,FC_SCEN.cautious.e)-1)*100)}% (cautious), ${Math.round((Math.pow(2,FC_SCEN.expected.e)-1)*100)}% (expected) or ${Math.round((Math.pow(2,FC_SCEN.strong.e)-1)*100)}% (strong). This growth is capped at 6× today's level. Better ratings also help ads convert a little better.`],
+    ["4 · Season",`Orders get an 8% lift from 20–31 Dec for Christmas and New Year gifting, and a 10% dip from 1–7 Jan, when spending slows after the holidays.`],
+    ["5 · Value",`Each future order is valued at your recent SKU mix and price: about ${inr(B.avgVal)} per order (supplier price). ${pct(B.lostRate)} of orders are lost to cancellation or RTO, based on orders that are at least 2 weeks old.`],
+    ["6 · Stock",`Stock leaves the shelf for every order except cancellations (${pct(B.cancRate)} recently). RTO parcels come back late and are not counted on. The cushion covers ${FC.lead} days of sales at the end-of-forecast speed, while new stock is on its way.`],
+    ["Keep in mind",`This is a model, not a promise. It assumes the star rating stays at 4.0 or above, stock never runs out and ad money keeps flowing. It updates itself every time you add a new Meesho file.`]
+  ].map(d=>`<div><b>${d[0]}</b><br>${d[1]}</div>`).join("");
+}
+function fcChart(B,runs){
+  const id="fcChart", w=W(id), h=330, m={t:26,r:14,b:42,l:46};
+  const S=runs[fcScen], all=B.hist.map(x=>({...x,f:false})).concat(S.map(x=>({...x,f:true})));
+  const x=d3.scaleBand(all.map(a=>a.d),[m.l,w-m.r]).padding(.18), bw=x.bandwidth();
+  const y=d3.scaleLinear([0,d3.max([...all.map(a=>a.n),...runs.strong.map(s=>s.n)])*1.08],[h-m.b,m.t]).nice();
+  const svg=d3.select("#"+id).selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h).attr("role","img").attr("aria-label","Daily orders, actual and forecast");
+  svg.selectAll("*").remove();
+  svg.append("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(""));
+  svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5)).call(g=>g.select(".domain").remove());
+  const ticks=all.map(a=>a.d).filter(d=>["01","08","15","22"].includes(d.slice(8)));
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat(fmtD).tickSize(4));
+  const fx=svg.append("rect").attr("x",x(S[0].d)-bw*.1).attr("y",m.t-10).attr("width",w-m.r-x(S[0].d)+bw*.1).attr("height",h-m.b-m.t+10).attr("fill","var(--card2)");
+  svg.append("line").attr("x1",x(S[0].d)-bw*.1).attr("x2",x(S[0].d)-bw*.1).attr("y1",m.t-14).attr("y2",h-m.b).attr("stroke","var(--red)").attr("stroke-dasharray","3 3");
+  svg.append("text").attr("x",x(S[0].d)+4).attr("y",m.t-2).text("Forecast →").style("fill","var(--red)").style("font-weight",700);
+  svg.append("text").attr("x",x(S[0].d)-8).attr("y",m.t-2).attr("text-anchor","end").text("← Actual").style("font-weight",700);
+  const g=svg.selectAll("g.b").data(all).join("g").attr("class","b").attr("transform",d=>`translate(${x(d.d)},0)`);
+  g.append("rect").attr("width",bw).attr("rx",Math.min(3,bw/3)).attr("fill",d=>d.f?"#e3aab3":"var(--ad)").attr("y",h-m.b).attr("height",0)
+    .transition().duration(RM?0:900).delay((d,i)=>RM?0:i*8).attr("y",d=>y(d.ad)).attr("height",d=>y(0)-y(d.ad));
+  g.append("rect").attr("width",bw).attr("rx",Math.min(3,bw/3)).attr("fill",d=>d.f?"#d9d0cc":"var(--org)").attr("y",d=>y(0)).attr("height",0)
+    .transition().duration(RM?0:900).delay((d,i)=>RM?0:i*8).attr("y",d=>y(d.n)).attr("height",d=>y(d.ad)-y(d.n));
+  ["cautious","strong"].forEach(k=>{ if(k===fcScen) return;
+    const p=svg.append("path").datum(runs[k]).attr("fill","none").attr("stroke","var(--ink)").attr("stroke-width",1.6).attr("stroke-dasharray","5 4").attr("opacity",.7)
+      .attr("d",d3.line().x(d=>x(d.d)+bw/2).y(d=>y(d.n)).curve(d3.curveMonotoneX));
+    const e=runs[k][runs[k].length-1]; svg.append("text").attr("x",x(e.d)+bw/2).attr("y",y(e.n)-6).attr("text-anchor","end").text(FC_SCEN[k].label).style("font-weight",700);});
+  if(fcScen!=="expected"){const p=runs.expected,e=p[p.length-1];svg.append("path").datum(p).attr("fill","none").attr("stroke","var(--red)").attr("stroke-width",1.6).attr("stroke-dasharray","5 4").attr("d",d3.line().x(d=>x(d.d)+bw/2).y(d=>y(d.n)).curve(d3.curveMonotoneX));svg.append("text").attr("x",x(e.d)+bw/2).attr("y",y(e.n)-6).attr("text-anchor","end").text("Expected").style("fill","var(--red)").style("font-weight",700);}
+  svg.selectAll("rect.hit").data(all).join("rect").attr("class","hit").attr("x",d=>x(d.d)-x.step()*x.paddingInner()/2).attr("y",m.t).attr("width",x.step()).attr("height",h-m.b-m.t).attr("fill","transparent")
+    .on("mousemove",(e,d)=>{const r=[["Ad orders",d.ad.toFixed(d.f?1:0)],["Organic",d.org.toFixed(d.f?1:0)],["Total",d.n.toFixed(d.f?1:0)]];
+      if(d.f){const i=S.findIndex(s=>s.d===d.d);r.push(["Cautious – strong",`${runs.cautious[i].n.toFixed(0)} – ${runs.strong[i].n.toFixed(0)}`],["Ratings by then",Math.round(d.R)]);}
+      showTip(e,(d.f?"Forecast · ":"")+fmtD(d.d),r);}).on("mouseleave",hideTip);
+}
+function fcRatings(B,runs){
+  const id="fcRate", w=W(id), h=240, m={t:18,r:70,b:34,l:44};
+  const x=d3.scaleTime([new Date(B.last+"T00:00:00"),new Date(B.end+"T00:00:00")],[m.l,w-m.r]);
+  const y=d3.scaleLinear([0,d3.max(runs.strong,d=>d.R)*1.08],[h-m.b,m.t]).nice();
+  const svg=d3.select("#"+id).selectAll("svg").data([0]).join("svg").attr("width",w).attr("height",h);
+  svg.selectAll("*").remove();
+  svg.append("g").attr("class","gridl").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(w-m.l-m.r)).tickFormat(""));
+  svg.append("g").attr("class","axis").attr("transform",`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5)).call(g=>g.select(".domain").remove());
+  svg.append("g").attr("class","axis").attr("transform",`translate(0,${h-m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.timeFormat("%d %b")));
+  Object.keys(FC_SCEN).forEach(k=>{const on=k===fcScen,data=[{d:B.last,R:FC.R}].concat(runs[k]);
+    const p=svg.append("path").datum(data).attr("fill","none").attr("stroke",on?"var(--red)":"#cfb9bd").attr("stroke-width",on?3:1.6)
+      .attr("d",d3.line().x(d=>x(new Date(d.d+"T00:00:00"))).y(d=>y(d.R)).curve(d3.curveMonotoneX));
+    if(!RM&&on){const L=p.node().getTotalLength();p.attr("stroke-dasharray",L).attr("stroke-dashoffset",L).transition().duration(1600).attr("stroke-dashoffset",0);}
+    const e=data[data.length-1]; svg.append("text").attr("x",w-m.r+6).attr("y",y(e.R)).attr("dy",".35em").text(`${FC_SCEN[k].label} ${Math.round(e.R)}`).style("fill",on?"var(--red)":"var(--mute)").style("font-weight",on?700:500);});
+  const S=runs[fcScen], e=S[S.length-1], mid=S.find(s=>s.d===monthEnd(B.last))||S[0];
+  document.getElementById("fcRateN").innerHTML=`<div><b>${Math.round(mid.R)}</b>ratings by ${fmtD(mid.d)}</div><div><b>${Math.round(e.R)}</b>ratings by ${fmtD(e.d)}</div><div><b>${B.O0.toFixed(1)} → ${e.org.toFixed(1)}</b>free (organic) orders a day</div>`;
+}
+function fcStock(B,runs,n1,n2,m1,m2){
+  const S=runs[fcScen], ship=1-B.cancRate, endRate=d3.mean(S.slice(-7),s=>s.n);
+  const skus=[...new Set([...B.mix.keys(),...Object.keys(FC.stock)])].map(k=>({k,s:B.mix.get(k)||0})).sort((a,b)=>b.s-a.s);
+  const rows=skus.map(({k,s})=>{
+    const st=FC.stock[k]||[FC.other,0], have=(+st[0]||0)+(+st[1]||0);
+    const need1=d3.sum(S.filter(x=>x.d.startsWith(m1)),x=>x.n)*s*ship, need2=d3.sum(S.filter(x=>x.d.startsWith(m2)),x=>x.n)*s*ship;
+    const buf=endRate*s*ship*FC.lead, need=need1+need2+buf, gap=have-need;
+    let left=have,out=null; for(const x of S){left-=x.n*s*ship;if(left<0){out=x.d;break;}}
+    if(!out&&s>0){const extra=Math.floor(left/(endRate*s*ship));out=extra<400?addD(B.end,extra+1):null;}
+    return {k,s,st,need1,need2,buf,need,gap,out,orderBy:out?addD(out,-FC.lead):null,daily:(B.A0+B.O0)*s};});
+  const today=isoLocal(new Date());
+  const cell=(k,i,v)=>`<input class="stk" type="number" min="0" step="1" data-k="${k}" data-i="${i}" value="${v}" aria-label="${k} ${i?"en route":"on hand"}">`;
+  document.getElementById("fcStock").innerHTML=`<table><thead><tr><th>SKU</th><th>Product</th><th class="n">Share</th><th class="n">Sells / day now</th><th class="n">Need rest of ${n1}</th><th class="n">Need ${n2}</th><th class="n">Cushion (${FC.lead} days)</th><th class="n">Total need</th><th class="n">On hand</th><th class="n">En route</th><th class="n">Buy / spare</th><th>Runs out</th><th>Order by</th></tr></thead><tbody>${
+    rows.map(r=>`<tr><td><b>${r.k}</b></td><td>${nm(r.k)}</td><td class="n">${pct(r.s)}</td><td class="n">${r.daily.toFixed(1)}</td><td class="n">${Math.round(r.need1)}</td><td class="n">${Math.round(r.need2)}</td><td class="n">${Math.round(r.buf)}</td><td class="n"><b>${Math.round(r.need)}</b></td><td class="n">${cell(r.k,0,r.st[0])}</td><td class="n">${cell(r.k,1,r.st[1])}</td>${
+      r.gap<0?`<td class="n bad">Buy ${Math.ceil(-r.gap)}</td>`:`<td class="n good">Spare ${Math.floor(r.gap)}</td>`}<td>${r.out?fmtD(r.out):"Not before Feb"}</td><td class="${r.orderBy&&r.orderBy<=today?"bad":""}">${r.orderBy?(r.orderBy<=today?"Now":fmtD(r.orderBy)):"—"}</td></tr>`).join("")}</tbody></table>`;
+  const buy=rows.filter(r=>r.gap<0);
+  document.getElementById("fcStockN").innerHTML=`Scenario: <b>${FC_SCEN[fcScen].label}</b>. Stock left on the shelf for orders, minus the ${pct(B.cancRate)} that get cancelled. SKUs you did not type a number for are set to ${FC.other} units. ${buy.length?`<b style="color:var(--bad)">${buy.length} SKU${buy.length>1?"s":""} need buying: ${buy.map(r=>`${r.k} (${Math.ceil(-r.gap)})`).join(", ")}.</b>`:"<b style=\"color:var(--ok)\">Every SKU is covered.</b>"} "Runs out" counts en-route stock as already here.`;
+  document.querySelectorAll("#fcStock input.stk").forEach(inp=>inp.addEventListener("change",()=>{const k=inp.dataset.k,i=+inp.dataset.i;FC.stock[k]=FC.stock[k]||[FC.other,0];FC.stock[k][i]=Math.max(0,+inp.value||0);fcSave();forecast();}));
+}
+document.getElementById("fcR").addEventListener("change",e=>{FC.R=Math.max(1,+e.target.value||FC_DEF.R);fcSave();forecast();});
+document.getElementById("fcLead").addEventListener("change",e=>{FC.lead=Math.max(0,+e.target.value||0);fcSave();forecast();});
+
 /* charts draw when scrolled into view, so the animation is seen */
 const seen=new Set();
 const CHARTS={map:r=>{map(r);regions(r);states(r);},daily,weekday,cats,catdate,donut,status:()=>status(rowsF()),sku,cancel,price,adsku,matrix,bell1,bell2};
@@ -848,7 +1063,7 @@ document.getElementById("file").addEventListener("change",e=>{
 
 document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
 Object.keys(CHARTS).forEach(id=>cio.observe(document.getElementById(id)));
-let rt,lw=innerWidth; addEventListener("resize",()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(render,250);});
+let rt,lw=innerWidth; addEventListener("resize",()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(()=>{render();forecast();},250);});
 load(DEFAULT_ROWS,DEFAULT_LABEL);
 </script>
 </body>
