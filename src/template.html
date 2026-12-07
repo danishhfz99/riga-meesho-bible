@@ -356,6 +356,12 @@ tr.sel td{background:var(--pale)}
     <div id="fcStock" style="overflow-x:auto"></div>
     <p class="fcnote" id="fcStockN"></p>
   </div>
+  <div class="card c12 reveal">
+    <h2>Unit economics</h2>
+    <p class="q">Per-SKU profitability after all costs. COGS, shipping & duties, packaging, staff cost per order, customer return cushion (₹150 per return), and 10% franchise commission on selling price.</p>
+    <div id="fcUnitEcon" style="overflow-x:auto"></div>
+    <p class="fcnote" id="fcUnitEconN"></p>
+  </div>
   <div class="card c12 reveal" style="background:var(--card2)">
     <h2>How this forecast works</h2>
     <div class="how" style="margin-top:12px" id="fcHow"></div>
@@ -901,6 +907,19 @@ const FC_SCEN = {cautious:{label:"Cautious",ad:-0.006,e:0.5,txt:"Ads slowly lose
 const FC_DEF = {R:104,lead:21,stock:{"RE22-G":[1400,0],"RE15-G":[150,300],"RB16-G":[200,250]},other:40,transit:{}};
 /* in transit Danish told us about (4 Dec 2026); used only while the Excel has no in-transit number for that SKU and nothing is typed */
 const TRANSIT_SEED = {"RE15-G":[300,""],"RB16-G":[250,""]};
+
+/* Unit economics defaults per SKU: [COGS, Shipping & Duties, Packaging] - all per unit in ₹ */
+/* Staff: ₹10,500 salary / monthly orders. Customer return cushion: ₹150 per returned unit (not RTO). Franchise: 10% of selling price */
+const UNIT_ECON_DEF = {
+  "RE22-G": [45, 15, 5],   /* hero SKU - lower COGS at scale */
+  "RE15-G": [55, 15, 5],
+  "RB16-G": [70, 18, 6],   /* bracelets cost more */
+  "RB17-G": [70, 18, 6],
+  "RB09-G": [70, 18, 6],
+  "RP24-G": [80, 20, 7],   /* pendants */
+  "RP25-G": [80, 20, 7]
+};
+const FC_DEF = {R:104,lead:21,stock:{"RE22-G":[1400,0],"RE15-G":[150,300],"RB16-G":[200,250]},other:40,transit:{},unitEcon:{}};
 let FC = (()=>{try{return Object.assign(JSON.parse(JSON.stringify(FC_DEF)),JSON.parse(localStorage.getItem("rigaFc")||"{}"));}catch(e){return JSON.parse(JSON.stringify(FC_DEF));}})();
 let fcScen = "expected", fcTyping = null;
 const fcSave = () => { try{localStorage.setItem("rigaFc",JSON.stringify(FC));}catch(e){} };
@@ -995,6 +1014,7 @@ function forecast(){
   document.getElementById("fcMonth").innerHTML=`<table><thead><tr><th>Scenario</th><th>Month</th><th class="n">Orders (units)</th><th class="n">Delivered</th><th class="n">Gross value</th><th class="n">Kept value</th></tr></thead><tbody>${Object.keys(FC_SCEN).map(s=>[m1,m2].map((m,i)=>{const r=C.months[s][m],po=pm(s,m,"o"),pv=pm(s,m,"v"),plr=P?P.B.lostRate:0;
     return `<tr class="${s===fcScen?"sel":""}"><td>${i?"":"<b>"+FC_SCEN[s].label+"</b>"}</td><td>${mName(m+"-01")}</td>${td(r.o,po,num)}${td(r.o*(1-B.lostRate),po==null?null:po*(1-plr),num)}${td(r.v,pv,inr)}${td(r.v*(1-B.lostRate),pv==null?null:pv*(1-plr),inr)}</tr>`;}).join("")).join("")}</tbody></table>`;
   fcStock(C,P,n1,n2);
+  fcUnitEcon(C,P,n1,n2);
   /* how */
   document.getElementById("fcHow").innerHTML=[
     ["1 · Today's speed",`We take the last 7 days of orders. The last 3 days count three times, because they show where things are heading. Ads and organic are kept separate: today ${B.A0.toFixed(1)} + ${B.O0.toFixed(1)} a day.`],
@@ -1141,6 +1161,95 @@ function fcStock(C,P,n1,n2){
     inp.addEventListener("blur",e=>{ clearTimeout(fcTyping); if(dateOk(inp.value)) saveTr(k,e.relatedTarget||document.body); });
   });
   document.querySelectorAll("#fcStock input.stk:not(.tr):not(.trd)").forEach(inp=>inp.addEventListener("change",()=>{const k=inp.dataset.k,i=+inp.dataset.i;FC.stock[k]=FC.stock[k]||[FC.other,0];FC.stock[k][i]=Math.max(0,+inp.value||0);fcSave();forecast();}));
+}
+
+/* Unit economics: per-SKU profitability */
+function fcUnitEcon(C,P,n1,n2){
+  const B=C.B, rows=[...C.stock.values()], today=isoLocal(new Date()), fromXl=!!(INV&&INV.items);
+  const pr=k=>P?P.stock.get(k):null;
+  const same=P&&P.m1===C.m1&&P.m2===C.m2;
+  const w=s=>s?`<div class="dlw">${s}</div>`:"";
+
+  // Calculate monthly orders for staff cost
+  const monthDays = new Date(+n2.slice(0,4), +n2.slice(5), 0).getDate();
+  const monthlyOrders = C.months[fcScen][n2] ? C.months[fcScen][n2].o : 0;
+  const staffPerOrder = monthlyOrders > 0 ? 10500 / monthlyOrders : 0;
+
+  // Weighted average return rate (customer returns, not RTO)
+  const totalDelivered = B.delRate * (B.A0 + B.O0) * 30; // approximate monthly delivered
+  const totalReturns = B.lostRate * (B.A0 + B.O0) * 30 * 0.3; // assume ~30% of lost are customer returns vs RTO
+  const returnRate = totalDelivered > 0 ? totalReturns / totalDelivered : 0.05; // fallback 5%
+
+  const cell=(k,v,step)=>`<input class="stk uec" type="number" min="0" step="${step}" data-k="${k}" data-f="${v}" value="${v}" aria-label="${k} ${v}">`;
+
+  const getDef = (k, i) => {
+    const d = UNIT_ECON_DEF[k];
+    return d ? d[i] : (UNIT_ECON_DEF["RE22-G"]?.[i] || 0);
+  };
+
+  document.getElementById("fcUnitEconN").innerHTML = `Scenario: <b>${FC_SCEN[fcScen].label}</b>. Staff cost: ₹10,500 ÷ ${Math.round(monthlyOrders)} orders = ${inr(staffPerOrder)}/order. Customer return cushion: ~${(returnRate*100).toFixed(1)}% of delivered orders × ₹150. Franchise commission: 10% of selling price. <b>All per-unit costs are editable</b> (saved in browser).`;
+
+  document.getElementById("fcUnitEcon").innerHTML = `
+  <table>
+    <thead>
+      <tr>
+        <th>SKU</th>
+        <th>Product</th>
+        <th class="n">Selling Price</th>
+        <th class="n">COGS</th>
+        <th class="n">Shipping & Duties</th>
+        <th class="n">Packaging</th>
+        <th class="n">Staff/Order</th>
+        <th class="n">Return Cushion</th>
+        <th class="n">Franchise (10%)</th>
+        <th class="n">Total Cost</th>
+        <th class="n">Margin / Unit</th>
+        <th class="n">Margin %</th>
+      </tr>
+    </thead>
+    <tbody>
+    ${rows.map(r=>{
+      const price = B.price.get(r.k) || 0;
+      const cogs = getDef(r.k, 0);
+      const ship = getDef(r.k, 1);
+      const pack = getDef(r.k, 2);
+      const staff = staffPerOrder;
+      const returnCushion = returnRate * 150;
+      const franchise = price * 0.10;
+      const totalCost = cogs + ship + pack + staff + returnCushion + franchise;
+      const margin = price - totalCost;
+      const marginPct = price > 0 ? (margin / price) * 100 : 0;
+
+      return `<tr>
+        <td><b>${r.k}</b></td>
+        <td>${nm(r.k)}</td>
+        <td class="n">${inr(price)}</td>
+        <td class="n">${cell(r.k, cogs, "0.01")}</td>
+        <td class="n">${cell(r.k, ship, "0.01")}</td>
+        <td class="n">${cell(r.k, pack, "0.01")}</td>
+        <td class="n">${inr(staff)}</td>
+        <td class="n">${inr(returnCushion)}</td>
+        <td class="n">${inr(franchise)}</td>
+        <td class="n"><b>${inr(totalCost)}</b></td>
+        <td class="n ${margin>=0?"good":"bad"}"><b>${inr(margin)}</b></td>
+        <td class="n ${margin>=0?"good":"bad"}"><b>${marginPct.toFixed(1)}%</b></td>
+      </tr>`;
+    }).join("")}
+    </tbody>
+  </table>`;
+
+  // Event listeners for editable cells
+  document.querySelectorAll("#fcUnitEcon input.uec").forEach(inp=>{
+    inp.addEventListener("change",()=>{
+      const k=inp.dataset.k, v=Math.max(0, +inp.value||0), field=inp.dataset.f;
+      FC.unitEcon = FC.unitEcon || {};
+      FC.unitEcon[k] = FC.unitEcon[k] || [getDef(k,0), getDef(k,1), getDef(k,2)];
+      if(field==="0") FC.unitEcon[k][0]=v;
+      else if(field==="1") FC.unitEcon[k][1]=v;
+      else if(field==="2") FC.unitEcon[k][2]=v;
+      fcSave(); forecast();
+    });
+  });
 }
 document.getElementById("fcR").addEventListener("change",e=>{FC.R=Math.max(1,+e.target.value||FC_DEF.R);fcSave();forecast();});
 document.getElementById("fcLead").addEventListener("change",e=>{FC.lead=Math.max(0,+e.target.value||0);fcSave();forecast();});
