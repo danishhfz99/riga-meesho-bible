@@ -904,7 +904,7 @@ function tables(rows){
 const FC_SCEN = {cautious:{label:"Cautious",ad:-0.006,e:0.5,txt:"Ads slowly lose steam (−0.6% a day, like after the November spike) and ratings help only a little."},
                  expected:{label:"Expected",ad:0,e:0.8,txt:"Ad orders hold at today's level, and ratings lift organic orders at a steady pace."},
                  strong:{label:"Strong",ad:0.008,e:1.1,txt:"You raise the ad budget step by step (+0.8% a day) and ratings lift organic orders strongly."}};
-const FC_DEF = {R:104,lead:21,stock:{"RE22-G":[1400,0],"RE15-G":[150,300],"RB16-G":[200,250]},other:40,transit:{}};
+const FC_DEF = {R:104,lead:21,stock:{"RE22-G":[1400,0],"RE15-G":[150,300],"RB16-G":[200,250]},other:40,transit:{},unitEcon:{}};
 /* in transit Danish told us about (4 Dec 2026); used only while the Excel has no in-transit number for that SKU and nothing is typed */
 const TRANSIT_SEED = {"RE15-G":[300,""],"RB16-G":[250,""]};
 
@@ -919,7 +919,6 @@ const UNIT_ECON_DEF = {
   "RP24-G": [80, 20, 7],   /* pendants */
   "RP25-G": [80, 20, 7]
 };
-const FC_DEF = {R:104,lead:21,stock:{"RE22-G":[1400,0],"RE15-G":[150,300],"RB16-G":[200,250]},other:40,transit:{},unitEcon:{}};
 let FC = (()=>{try{return Object.assign(JSON.parse(JSON.stringify(FC_DEF)),JSON.parse(localStorage.getItem("rigaFc")||"{}"));}catch(e){return JSON.parse(JSON.stringify(FC_DEF));}})();
 let fcScen = "expected", fcTyping = null;
 const fcSave = () => { try{localStorage.setItem("rigaFc",JSON.stringify(FC));}catch(e){} };
