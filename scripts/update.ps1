@@ -131,11 +131,49 @@ if ($Dashboard -eq "main") {
   if (Test-Path $prevInvPath) { $prevInvJson = [IO.File]::ReadAllText($prevInvPath) } elseif ($invJson -ne "null") { $prevInvJson = $invJson }
 }
 
+# Unit Economics from "Riga Unit Economics.xlsx" (OneDrive) for per-SKU cost data
+$ueJson = "null"; $prevUeJson = "null"
+if ($Dashboard -eq "main") {
+  $lastUePath = Join-Path $priv "last-ue.json"; $prevUePath = Join-Path $priv "prev-ue.json"
+  if (($new -gt 0 -or $changed.Count -gt 0) -and (Test-Path $lastUePath)) { Copy-Item $lastUePath $prevUePath -Force }
+  $UeFile = Join-Path $(if ($env:OneDrive) { $env:OneDrive } else { $env:USERPROFILE }) "Riga Unit Economics.xlsx"
+  if (Test-Path -LiteralPath $UeFile) {
+    try {
+      . (Join-Path $PSScriptRoot "read-xlsx.ps1")
+      $ue = @(Read-XlsxSheet -Path $UeFile -Sheet "UnitEconomics")
+      $hdr = $ue[0].PSObject.Properties.Name
+      $hc = { param($like) $hdr | Where-Object { $_ -like $like } | Select-Object -First 1 }
+      $hS = & $hc "SKU*"
+      $hCogs = & $hc "COGS*"
+      $hShip = & $hc "Shipping*"
+      $hPack = & $hc "Packaging*"
+      $hAdCost = & $hc "Ad*Cost*"   # "Ad Cost" or "AdCost"
+      $num = { param($v) if ($null -eq $v -or "$v".Trim() -eq "") { $null } else { [double]$v } }
+      $items = [ordered]@{}
+      foreach ($r in $ue) {
+        $k = ("" + $r.$hS).Trim(); if (-not $k) { continue }
+        $cogs = & $num $r.$hCogs
+        $ship = & $num $r.$hShip
+        $pack = & $num $r.$hPack
+        $adcost = & $num $r.$hAdCost
+        if ($null -eq $cogs -and $null -eq $ship -and $null -eq $pack -and $null -eq $adcost) { continue }
+        if ($items.Contains($k)) { continue }
+        $items[$k] = @($cogs, $ship, $pack, $adcost)
+      }
+      $asOf = (Get-Item -LiteralPath $UeFile).LastWriteTime.ToString("d MMM, h:mm tt")
+      $ueJson = ConvertTo-Json -InputObject ([ordered]@{ asOf = $asOf; items = $items }) -Compress -Depth 4
+      [IO.File]::WriteAllText($lastUePath, $ueJson, (New-Object Text.UTF8Encoding $false))
+      Write-Output "UNIT_ECONOMICS: $($items.Count) SKUs from $(Split-Path $UeFile -Leaf) (saved $asOf)"
+    } catch { Write-Output "UNIT_ECONOMICS_FAILED: $($_.Exception.Message)" }
+  } else { Write-Output "UNIT_ECONOMICS_MISSING: $UeFile not found" }
+  if (Test-Path $prevUePath) { $prevUeJson = [IO.File]::ReadAllText($prevUePath) } elseif ($ueJson -ne "null") { $prevUeJson = $ueJson }
+}
+
 $json = To-Json $all
 $from =& $fmt $all[0].date; $to = & $fmt $all[-1].date
 $label = "Data: Meesho orders · $from – $to · updated $((Get-Date).ToString('d MMM yyyy, h:mm tt'))"
 $tpl = [IO.File]::ReadAllText((Join-Path $srcRepo "src\template.html"))
-$html = $tpl.Replace("__PREV_INV__", $prevInvJson).Replace("__INV__", $invJson).Replace("__PREV_ROWS__", $prevJson).Replace("__PREV_LABEL__", $prevLabel).Replace("__ROWS__", $json).Replace("__LABEL__", $label).Replace("__FROM__", $cfg.from).Replace("__EYEBROW__", $cfg.eyebrow).Replace("__DOCTITLE__", $cfg.title)
+$html = $tpl.Replace("__PREV_INV__", $prevInvJson).Replace("__INV__", $invJson).Replace("__PREV_UE__", $prevUeJson).Replace("__UE__", $ueJson).Replace("__PREV_ROWS__", $prevJson).Replace("__PREV_LABEL__", $prevLabel).Replace("__ROWS__", $json).Replace("__LABEL__", $label).Replace("__FROM__", $cfg.from).Replace("__EYEBROW__", $cfg.eyebrow).Replace("__DOCTITLE__", $cfg.title)
 [IO.File]::WriteAllText((Join-Path $repo "index.html"), $html, (New-Object Text.UTF8Encoding $false))
 
 # summary for Claude to explain

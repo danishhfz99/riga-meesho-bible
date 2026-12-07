@@ -403,6 +403,8 @@ const PREV_ROWS = __PREV_ROWS__;   /* the data as it was at the previous Meesho 
 const PREV_LABEL = "__PREV_LABEL__";
 const INV = __INV__;             /* stock from "Riga Inventory.xlsx": {asOf, items:{SKU:[on hand, in transit, arrival, lead days]}} or null */
 const PREV_INV = __PREV_INV__;   /* the inventory used at the previous upload, for the change numbers */
+const UE = __UE__;               /* unit economics from "Riga Unit Economics.xlsx": {asOf, items:{SKU:[COGS, Shipping, Packaging, AdCost]}} or null */
+const PREV_UE = __PREV_UE__;     /* the unit economics used at the previous upload, for the change numbers */
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- hero text animation ---------- */
@@ -907,18 +909,6 @@ const FC_SCEN = {cautious:{label:"Cautious",ad:-0.006,e:0.5,txt:"Ads slowly lose
 const FC_DEF = {R:104,lead:21,stock:{"RE22-G":[1400,0],"RE15-G":[150,300],"RB16-G":[200,250]},other:40,transit:{},unitEcon:{}};
 /* in transit Danish told us about (4 Dec 2026); used only while the Excel has no in-transit number for that SKU and nothing is typed */
 const TRANSIT_SEED = {"RE15-G":[300,""],"RB16-G":[250,""]};
-
-/* Unit economics defaults per SKU: [COGS, Shipping & Duties, Packaging] - all per unit in ₹ */
-/* Staff: ₹10,500 salary / monthly orders. Customer return cushion: ₹150 per returned unit (not RTO). Franchise: 10% of selling price */
-const UNIT_ECON_DEF = {
-  "RE22-G": [45, 15, 5],   /* hero SKU - lower COGS at scale */
-  "RE15-G": [55, 15, 5],
-  "RB16-G": [70, 18, 6],   /* bracelets cost more */
-  "RB17-G": [70, 18, 6],
-  "RB09-G": [70, 18, 6],
-  "RP24-G": [80, 20, 7],   /* pendants */
-  "RP25-G": [80, 20, 7]
-};
 let FC = (()=>{try{return Object.assign(JSON.parse(JSON.stringify(FC_DEF)),JSON.parse(localStorage.getItem("rigaFc")||"{}"));}catch(e){return JSON.parse(JSON.stringify(FC_DEF));}})();
 let fcScen = "expected", fcTyping = null;
 const fcSave = () => { try{localStorage.setItem("rigaFc",JSON.stringify(FC));}catch(e){} };
@@ -1169,10 +1159,22 @@ function fcUnitEcon(C,P,n1,n2){
   const same=P&&P.m1===C.m1&&P.m2===C.m2;
   const w=s=>s?`<div class="dlw">${s}</div>`:"";
 
-  // Calculate monthly orders for staff cost
-  const monthDays = new Date(+n2.slice(0,4), +n2.slice(5), 0).getDate();
-  const monthlyOrders = C.months[fcScen][n2] ? C.months[fcScen][n2].o : 0;
-  const staffPerOrder = monthlyOrders > 0 ? 10500 / monthlyOrders : 0;
+  // Get unit economics from Excel (UE) or localStorage override
+  const ueMap = new Map();
+  if (UE && UE.items) {
+    Object.entries(UE.items).forEach(([k,v])=>ueMap.set(k.toUpperCase(), v));
+  }
+  const getUE = (k, i) => {
+    const saved = FC.unitEcon?.[k]?.[i];
+    if (saved !== undefined && saved !== null) return +saved;
+    const v = ueMap.get(k.toUpperCase());
+    return (v && v[i] !== undefined && v[i] !== null) ? +v[i] : 0;
+  };
+
+  // Staff cost per order: ₹10,500 salary ÷ forecasted run rate sales of current month
+  // Current month = m1, run rate = endRate (avg of last 7 days of forecast)
+  const endRate = d3.mean(C.S.slice(-7), s => s.n) || 1;
+  const staffPerOrder = endRate > 0 ? 10500 / (endRate * 30) : 0;
 
   // Weighted average return rate (customer returns, not RTO)
   const totalDelivered = B.delRate * (B.A0 + B.O0) * 30; // approximate monthly delivered
@@ -1181,12 +1183,7 @@ function fcUnitEcon(C,P,n1,n2){
 
   const cell=(k,v,step)=>`<input class="stk uec" type="number" min="0" step="${step}" data-k="${k}" data-f="${v}" value="${v}" aria-label="${k} ${v}">`;
 
-  const getDef = (k, i) => {
-    const d = UNIT_ECON_DEF[k];
-    return d ? d[i] : (UNIT_ECON_DEF["RE22-G"]?.[i] || 0);
-  };
-
-  document.getElementById("fcUnitEconN").innerHTML = `Scenario: <b>${FC_SCEN[fcScen].label}</b>. Staff cost: ₹10,500 ÷ ${Math.round(monthlyOrders)} orders = ${inr(staffPerOrder)}/order. Customer return cushion: ~${(returnRate*100).toFixed(1)}% of delivered orders × ₹150. Franchise commission: 10% of selling price. <b>All per-unit costs are editable</b> (saved in browser).`;
+  document.getElementById("fcUnitEconN").innerHTML = `Scenario: <b>${FC_SCEN[fcScen].label}</b>. Staff cost: ₹10,500 ÷ ${Math.round(endRate*30)} orders/mo = ${inr(staffPerOrder)}/order. Customer return cushion: ~${(returnRate*100).toFixed(1)}% of delivered orders × ₹150. Franchise commission: 10% of selling price. Data from <b>Riga Unit Economics.xlsx</b>. <b>All per-unit costs are editable</b> (saved in browser).`;
 
   document.getElementById("fcUnitEcon").innerHTML = `
   <table>
@@ -1198,6 +1195,7 @@ function fcUnitEcon(C,P,n1,n2){
         <th class="n">COGS</th>
         <th class="n">Shipping & Duties</th>
         <th class="n">Packaging</th>
+        <th class="n">Ad Cost</th>
         <th class="n">Staff/Order</th>
         <th class="n">Return Cushion</th>
         <th class="n">Franchise (10%)</th>
@@ -1209,13 +1207,14 @@ function fcUnitEcon(C,P,n1,n2){
     <tbody>
     ${rows.map(r=>{
       const price = B.price.get(r.k) || 0;
-      const cogs = getDef(r.k, 0);
-      const ship = getDef(r.k, 1);
-      const pack = getDef(r.k, 2);
+      const cogs = getUE(r.k, 0);
+      const ship = getUE(r.k, 1);
+      const pack = getUE(r.k, 2);
+      const adCost = getUE(r.k, 3);
       const staff = staffPerOrder;
       const returnCushion = returnRate * 150;
       const franchise = price * 0.10;
-      const totalCost = cogs + ship + pack + staff + returnCushion + franchise;
+      const totalCost = cogs + ship + pack + adCost + staff + returnCushion + franchise;
       const margin = price - totalCost;
       const marginPct = price > 0 ? (margin / price) * 100 : 0;
 
@@ -1226,6 +1225,7 @@ function fcUnitEcon(C,P,n1,n2){
         <td class="n">${cell(r.k, cogs, "0.01")}</td>
         <td class="n">${cell(r.k, ship, "0.01")}</td>
         <td class="n">${cell(r.k, pack, "0.01")}</td>
+        <td class="n">${cell(r.k, adCost, "0.01")}</td>
         <td class="n">${inr(staff)}</td>
         <td class="n">${inr(returnCushion)}</td>
         <td class="n">${inr(franchise)}</td>
@@ -1242,10 +1242,11 @@ function fcUnitEcon(C,P,n1,n2){
     inp.addEventListener("change",()=>{
       const k=inp.dataset.k, v=Math.max(0, +inp.value||0), field=inp.dataset.f;
       FC.unitEcon = FC.unitEcon || {};
-      FC.unitEcon[k] = FC.unitEcon[k] || [getDef(k,0), getDef(k,1), getDef(k,2)];
+      FC.unitEcon[k] = FC.unitEcon[k] || [getUE(k,0), getUE(k,1), getUE(k,2), getUE(k,3)];
       if(field==="0") FC.unitEcon[k][0]=v;
       else if(field==="1") FC.unitEcon[k][1]=v;
       else if(field==="2") FC.unitEcon[k][2]=v;
+      else if(field==="3") FC.unitEcon[k][3]=v;
       fcSave(); forecast();
     });
   });
