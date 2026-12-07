@@ -207,6 +207,14 @@ tr.sel td{background:var(--pale)}
 
 <section class="kpis" id="kpis" aria-label="Headline numbers"></section>
 
+<div class="sec reveal"><span class="num">00</span><h3>Franchise <span class="serif">earnings</span></h3><span class="lineg"></span></div>
+<div class="card c12" style="background:var(--card2);padding:20px 22px;margin:-22px -22px 22px">
+  <div class="fg" style="margin-bottom:12px"><span>Franchise earnings</span><span id="feEarnings" class="n"></span></div>
+  <div class="fg" style="margin-bottom:12px"><span>Monthly forecast</span><span id="feForecast" class="n"></span></div>
+  <div class="fg"><span>YTD growth</span><span id="feGrowth" class="n"></span></div>
+  <p class="fcnote" style="margin-top:8px;font-size:12px">Franchise commission = 10% of delivered orders' value. Cancelled and RTO orders are not eligible. Forecast based on current month's sales trend.</p>
+</div>
+
 <div class="sec reveal"><span class="num">01</span><h3>Where India buys <span class="serif">Riga</span></h3><span class="lineg"></span></div>
 <div class="grid">
   <div class="card c12 reveal">
@@ -543,13 +551,18 @@ const W = id => document.getElementById(id).clientWidth || 600;
 function kpis(rows){
   const orders=d3.sum(rows,r=>r.qty), val=d3.sum(rows,r=>r.val), canc=rows.filter(r=>LOST(r.stat)), live=rows.filter(r=>!LOST(r.stat));
   const ad=rows.filter(r=>r.src==="Ad").length, states=new Set(rows.map(r=>r.state)).size;
+  // Franchise earnings: 10% of delivered orders' value (cancelled/RTO not eligible)
+  const delivered=rows.filter(r=>r.stat==="DELIVERED"||r.stat==="DOOR_STEP_EXCHANGED");
+  const delVal=d3.sum(delivered,r=>r.val);
+  const franchiseEarnings=delVal*0.10;
   const data=[["Orders",orders,v=>Math.round(v).toLocaleString("en-IN"),`${live.length} still live`],
     ["Gross value",val,inr,`all orders, before losses`],
     ["Kept value",d3.sum(live,r=>r.val),inr,`after cancellations & RTO`],
     ["Avg order value",orders?val/orders:0,inr,`value ÷ orders`],
     ["Lost rate",rows.length?canc.length/rows.length:0,pct,`${rows.filter(r=>r.stat==="CANCELLED").length} cancelled · ${rows.filter(r=>isRTO(r.stat)).length} returned (RTO)`],
     ["From ads",rows.length?ad/rows.length:0,pct,`${ad} ad · ${rows.length-ad} organic`],
-    ["States reached",states,v=>Math.round(v),`out of 36 states & UTs`]];
+    ["States reached",states,v=>Math.round(v),`out of 36 states & UTs`],
+    ["Franchise earnings",inr(franchiseEarnings),`10% of delivered value (₹${inr(d3.sum(delivered,r=>r.val))})`,`commission on kept orders only`]];
   const el=d3.select("#kpis").selectAll(".kpi").data(data).join(enter=>{const k=enter.append("div").attr("class","kpi");k.append("div").attr("class","l");k.append("div").attr("class","v");k.append("div").attr("class","n");return k;});
   el.select(".l").text(d=>d[0]); el.select(".n").text(d=>d[3]);
   el.select(".v").transition().duration(RM?0:1800).delay((d,i)=>i*90).ease(d3.easeExpOut).tween("t",function(d){const i=d3.interpolate(this._v||0,d[1]);this._v=d[1];return t=>this.textContent=d[2](i(t));});
@@ -987,7 +1000,19 @@ function forecast(){
   document.getElementById("fcMonths").textContent=`${n1} & ${n2} forecast`;
   document.getElementById("fcDelta").innerHTML=P?`<span class="dl up">▲</span> <span class="dl dn">▼</span> The small numbers above each figure show <b>how much it changed since the last Meesho upload</b> (${PREV_LABEL||"previous file"}), for the same scenario and the same stock numbers.`:"";
   /* intro */
+  // Franchise earnings: 10% of delivered orders' value
+  const deliveredThisMonth = ALL.filter(r=>isDel(r.stat)&&r.date.startsWith(m1));
+  const delValThisMonth = d3.sum(deliveredThisMonth,r=>r.val);
+  const franchiseThisMonth = delValThisMonth * 0.10;
+  const forecastMonths = [m1,m2].map(m=>{
+    const delM = ALL.filter(r=>isDel(r.stat)&&r.date.startsWith(m));
+    const vM = d3.sum(delM,r=>r.val);
+    return vM*0.10;
+  });
+  const ytdFranchise = ALL.filter(r=>isDel(r.stat)).reduce((sum,r)=>sum+r.val*0.10,0);
   document.getElementById("fcIntro").innerHTML=`<b>Right now Riga sells about ${C.speed.toFixed(0)} orders a day on Meesho</b>${P?` (${dl(C.speed,P.speed,v=>v.toFixed(1),.05)} since the last upload)`:""}: ${B.A0.toFixed(1)} from ads and ${B.O0.toFixed(1)} organic (based on the last 7 days, with the last 3 days counted three times). About <b>${pct(B.delRate)}</b> of orders get delivered, and roughly <b>1 in ${Math.round(1/B.ratePerDel)}</b> delivered orders leaves a rating (${FC.R} ratings from ${B.delivered} delivered orders). So every week of good sales adds ratings, ratings lift your ranking, and the ranking brings free organic orders. <b>${FC_SCEN[fcScen].label}:</b> ${FC_SCEN[fcScen].txt}`;
+  // Franchise earnings summary in forecast
+  document.getElementById("feForecast").textContent = `₹${inr(franchiseThisMonth)} this month (${ytdFranchise.toFixed(0)} YTD)`;
   /* KPIs */
   const kept=(v,lr)=>v*(1-lr);
   const k=[[`${n1} orders`,Math.round(cur[0].o).toLocaleString("en-IN"),`${act1.length} done + ${Math.round(cur[0].toCome)} to come`,dl(cur[0].o,pm(fcScen,m1,"o"))],
