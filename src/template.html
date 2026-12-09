@@ -69,7 +69,9 @@ select{font:700 13px "DM Sans";min-height:34px;padding:0 10px;border-radius:99px
 
 /* KPI */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .35s;opacity:0;transform:translateY(30px) scale(.94)}
+#kpis{grid-template-columns:repeat(4,1fr)}
+@media (max-width:700px){#kpis,.fck{grid-template-columns:repeat(2,1fr);gap:10px}.kpi{padding:14px 12px 12px}.bar{position:static;gap:10px 16px}.sec{margin-top:40px}.card{padding:16px}}
+.kpi{container-type:inline-size;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .35s;opacity:0;transform:translateY(30px) scale(.94)}
 .kpi.in{opacity:1;transform:none;transition:opacity .7s,transform .7s cubic-bezier(.2,1.4,.4,1),box-shadow .35s}
 .kpi:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 18px 40px #9d223626}
 .kpi::before{content:"";position:absolute;inset:0 auto auto 0;height:4px;width:100%;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform 1.3s .3s cubic-bezier(.2,.8,.2,1)}
@@ -78,7 +80,7 @@ select{font:700 13px "DM Sans";min-height:34px;padding:0 10px;border-radius:99px
 .kpi:hover::after{transform:scale(1.6)}
 .kpi>*{position:relative;z-index:1}
 .kpi .l{font:600 10.5px Unbounded;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.kpi .v{font:800 clamp(20px,2.1vw,28px) Unbounded;white-space:nowrap;margin:8px 0 2px;color:var(--ink)}
+.kpi .v{font:800 clamp(15px,11cqi,28px) Unbounded;white-space:nowrap;margin:8px 0 2px;color:var(--ink)}
 .kpi .n{font-size:13px;color:var(--mute)}
 
 /* LAYOUT */
@@ -164,7 +166,7 @@ input.stk.trd{width:132px;text-align:left;font-size:12.5px;min-height:30px;margi
 .fck{margin-bottom:22px}
 .fck .kpi{opacity:1;transform:none}
 .fck .kpi::before{transform:scaleX(1)}
-.fck .kpi .v{font-size:clamp(18px,1.7vw,24px);margin-top:2px}
+.fck .kpi .v{font-size:clamp(15px,10cqi,24px);margin-top:2px}
 .dlw{line-height:1.1;margin-top:4px}
 .dl{font:700 11.5px "DM Sans";white-space:nowrap;font-variant-numeric:tabular-nums}
 .dl.up{color:var(--ok)} .dl.dn{color:var(--bad)} .dl.flat{color:#b3a5a8;font-weight:600}
@@ -208,11 +210,9 @@ tr.sel td{background:var(--pale)}
 <section class="kpis" id="kpis" aria-label="Headline numbers"></section>
 
 <div class="sec reveal"><span class="num">00</span><h3>Franchise <span class="serif">earnings</span></h3><span class="lineg"></span></div>
-<div class="card c12" style="background:var(--card2);padding:20px 22px;margin:-22px -22px 22px">
-  <div class="fg" style="margin-bottom:12px"><span>Franchise earnings</span><span id="feEarnings" class="n"></span></div>
-  <div class="fg" style="margin-bottom:12px"><span>Monthly forecast</span><span id="feForecast" class="n"></span></div>
-  <div class="fg"><span>YTD growth</span><span id="feGrowth" class="n"></span></div>
-  <p class="fcnote" style="margin-top:8px;font-size:12px">Franchise commission = 10% of delivered orders' value. Cancelled and RTO orders are not eligible. Forecast based on current month's sales trend.</p>
+<div class="card c12 reveal" style="background:var(--card2)">
+  <div class="kpis fck" id="fe" style="margin-bottom:6px"></div>
+  <p class="fcnote" id="feN"></p>
 </div>
 
 <div class="sec reveal"><span class="num">01</span><h3>Where India buys <span class="serif">Riga</span></h3><span class="lineg"></span></div>
@@ -420,6 +420,9 @@ const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const t=document.getElementById("title"); let i=0;
   const add=(txt,cls)=>{[...txt].forEach(c=>{const s=document.createElement("span");s.className="ch"+(cls?" "+cls:"");s.textContent=c===" "?" ":c;s.style.animationDelay=(0.25+i++*0.045)+"s";s.setAttribute("aria-hidden","true");t.appendChild(s);});};
   add("Meesho Snapshot"); t.appendChild(document.createElement("br")); add("- Riga","red");
+  /* phones: keep each word whole, break lines only between words */
+  t.querySelectorAll(".ch").forEach(s=>{if(s.textContent.trim()===""){s.replaceWith(" ");}});
+  let wd=null; [...t.childNodes].forEach(n=>{if(n.nodeType===1&&n.classList.contains("ch")){if(!wd){wd=document.createElement("span");wd.style.whiteSpace="nowrap";n.before(wd);}wd.appendChild(n);}else wd=null;});
 })();
 function setMonth(txt){
   const m=document.getElementById("month"); m.innerHTML="";
@@ -503,7 +506,7 @@ function load(rows,label){
   if(dates.length){const mx=new Date(dates[dates.length-1]+"T00:00:00");mx.setDate(mx.getDate()-6);CUT7=isoLocal(mx);}
   setMonth(monthLabel(dates));
   document.getElementById("period").innerHTML = `${label} &nbsp;·&nbsp; ${ALL.length} orders &nbsp;·&nbsp; ${dates.length} day${dates.length>1?"s":""}`;
-  buildFilters(dates); ticker(); seal(); render(); forecast();
+  buildFilters(dates); ticker(); seal(); render(); forecast(); franchise();
 }
 function seal(){const el=document.getElementById("sealNum");d3.select(el).transition().delay(800).duration(2200).ease(d3.easeCubicOut).tween("t",()=>{const i=d3.interpolate(0,ALL.length);return t=>el.textContent=Math.round(i(t));});}
 function ticker(){
@@ -551,10 +554,7 @@ const W = id => document.getElementById(id).clientWidth || 600;
 function kpis(rows){
   const orders=d3.sum(rows,r=>r.qty), val=d3.sum(rows,r=>r.val), canc=rows.filter(r=>LOST(r.stat)), live=rows.filter(r=>!LOST(r.stat));
   const ad=rows.filter(r=>r.src==="Ad").length, states=new Set(rows.map(r=>r.state)).size;
-  // Franchise earnings: 10% of delivered orders' value (cancelled/RTO not eligible)
-  const delivered=rows.filter(r=>r.stat==="DELIVERED"||r.stat==="DOOR_STEP_EXCHANGED");
-  const delVal=d3.sum(delivered,r=>r.val);
-  const franchiseEarnings=delVal*0.10;
+  const frDel=rows.filter(r=>r.date>=FR_START&&isDel(r.stat)), frVal=d3.sum(frDel,r=>r.val);
   const data=[["Orders",orders,v=>Math.round(v).toLocaleString("en-IN"),`${live.length} still live`],
     ["Gross value",val,inr,`all orders, before losses`],
     ["Kept value",d3.sum(live,r=>r.val),inr,`after cancellations & RTO`],
@@ -562,11 +562,26 @@ function kpis(rows){
     ["Lost rate",rows.length?canc.length/rows.length:0,pct,`${rows.filter(r=>r.stat==="CANCELLED").length} cancelled · ${rows.filter(r=>isRTO(r.stat)).length} returned (RTO)`],
     ["From ads",rows.length?ad/rows.length:0,pct,`${ad} ad · ${rows.length-ad} organic`],
     ["States reached",states,v=>Math.round(v),`out of 36 states & UTs`],
-    ["Franchise earnings",inr(franchiseEarnings),`10% of delivered value (₹${inr(d3.sum(delivered,r=>r.val))})`,`commission on kept orders only`]];
+    ["Franchise earned",frVal*FR_RATE,inr,`10% of ${inr(frVal)} delivered since 1 Dec`]];
   const el=d3.select("#kpis").selectAll(".kpi").data(data).join(enter=>{const k=enter.append("div").attr("class","kpi");k.append("div").attr("class","l");k.append("div").attr("class","v");k.append("div").attr("class","n");return k;});
   el.select(".l").text(d=>d[0]); el.select(".n").text(d=>d[3]);
   el.select(".v").transition().duration(RM?0:1800).delay((d,i)=>i*90).ease(d3.easeExpOut).tween("t",function(d){const i=d3.interpolate(this._v||0,d[1]);this._v=d[1];return t=>this.textContent=d[2](i(t));});
   el.each(function(d,i){const n=this;if(!n.classList.contains("in"))setTimeout(()=>n.classList.add("in"),300+i*110);});
+}
+
+/* Franchise payout: 10% of the value of delivered orders placed on/after 1 Dec 2026. Ignores the filters. */
+const FR_START="2026-12-01", FR_RATE=0.10;
+function franchise(){
+  const fr=ALL.filter(r=>r.date>=FR_START), sum=v=>d3.sum(v,r=>r.val);
+  const del=fr.filter(r=>isDel(r.stat)), lost=fr.filter(r=>LOST(r.stat)), open=fr.filter(r=>!isDel(r.stat)&&!LOST(r.stat));
+  const fin=ALL.filter(r=>isDel(r.stat)||LOST(r.stat)), dr=fin.length?fin.filter(r=>isDel(r.stat)).length/fin.length:0; // share of finished orders that got delivered
+  const earned=sum(del)*FR_RATE, coming=sum(open)*dr*FR_RATE;
+  const k=[["Earned so far",inr(earned),`10% of ${inr(sum(del))} · ${del.length} delivered orders`],
+    ["Still on the way",inr(coming),`${open.length} orders not delivered yet · ~${pct(dr)} usually deliver`],
+    ["Expected total",inr(earned+coming),`earned + expected from orders on the way`],
+    ["Not paid (lost)",inr(sum(lost)*FR_RATE),`${lost.length} cancelled or RTO orders`]];
+  document.getElementById("fe").innerHTML=k.map(d=>`<div class="kpi in"><div class="l">${d[0]}</div><div class="v">${d[1]}</div><div class="n">${d[2]}</div></div>`).join("");
+  document.getElementById("feN").innerHTML=`Orders placed from <b>1 Dec 2026</b> only. The franchise gets <b>10%</b> of the value of each <b>delivered</b> order (supplier price in the Meesho file, times quantity). Cancelled and RTO orders pay nothing. "Still on the way" counts only the share that usually gets delivered.`;
 }
 
 /* tile map */
@@ -1000,19 +1015,7 @@ function forecast(){
   document.getElementById("fcMonths").textContent=`${n1} & ${n2} forecast`;
   document.getElementById("fcDelta").innerHTML=P?`<span class="dl up">▲</span> <span class="dl dn">▼</span> The small numbers above each figure show <b>how much it changed since the last Meesho upload</b> (${PREV_LABEL||"previous file"}), for the same scenario and the same stock numbers.`:"";
   /* intro */
-  // Franchise earnings: 10% of delivered orders' value
-  const deliveredThisMonth = ALL.filter(r=>isDel(r.stat)&&r.date.startsWith(m1));
-  const delValThisMonth = d3.sum(deliveredThisMonth,r=>r.val);
-  const franchiseThisMonth = delValThisMonth * 0.10;
-  const forecastMonths = [m1,m2].map(m=>{
-    const delM = ALL.filter(r=>isDel(r.stat)&&r.date.startsWith(m));
-    const vM = d3.sum(delM,r=>r.val);
-    return vM*0.10;
-  });
-  const ytdFranchise = ALL.filter(r=>isDel(r.stat)).reduce((sum,r)=>sum+r.val*0.10,0);
   document.getElementById("fcIntro").innerHTML=`<b>Right now Riga sells about ${C.speed.toFixed(0)} orders a day on Meesho</b>${P?` (${dl(C.speed,P.speed,v=>v.toFixed(1),.05)} since the last upload)`:""}: ${B.A0.toFixed(1)} from ads and ${B.O0.toFixed(1)} organic (based on the last 7 days, with the last 3 days counted three times). About <b>${pct(B.delRate)}</b> of orders get delivered, and roughly <b>1 in ${Math.round(1/B.ratePerDel)}</b> delivered orders leaves a rating (${FC.R} ratings from ${B.delivered} delivered orders). So every week of good sales adds ratings, ratings lift your ranking, and the ranking brings free organic orders. <b>${FC_SCEN[fcScen].label}:</b> ${FC_SCEN[fcScen].txt}`;
-  // Franchise earnings summary in forecast
-  document.getElementById("feForecast").textContent = `₹${inr(franchiseThisMonth)} this month (${ytdFranchise.toFixed(0)} YTD)`;
   /* KPIs */
   const kept=(v,lr)=>v*(1-lr);
   const k=[[`${n1} orders`,Math.round(cur[0].o).toLocaleString("en-IN"),`${act1.length} done + ${Math.round(cur[0].toCome)} to come`,dl(cur[0].o,pm(fcScen,m1,"o"))],
@@ -1028,7 +1031,7 @@ function forecast(){
   document.getElementById("fcMonth").innerHTML=`<table><thead><tr><th>Scenario</th><th>Month</th><th class="n">Orders (units)</th><th class="n">Delivered</th><th class="n">Gross value</th><th class="n">Kept value</th></tr></thead><tbody>${Object.keys(FC_SCEN).map(s=>[m1,m2].map((m,i)=>{const r=C.months[s][m],po=pm(s,m,"o"),pv=pm(s,m,"v"),plr=P?P.B.lostRate:0;
     return `<tr class="${s===fcScen?"sel":""}"><td>${i?"":"<b>"+FC_SCEN[s].label+"</b>"}</td><td>${mName(m+"-01")}</td>${td(r.o,po,num)}${td(r.o*(1-B.lostRate),po==null?null:po*(1-plr),num)}${td(r.v,pv,inr)}${td(r.v*(1-B.lostRate),pv==null?null:pv*(1-plr),inr)}</tr>`;}).join("")).join("")}</tbody></table>`;
   fcStock(C,P,n1,n2);
-  fcUnitEcon(C,P,n1,n2);
+  fcUnitEcon(C);
   /* how */
   document.getElementById("fcHow").innerHTML=[
     ["1 · Today's speed",`We take the last 7 days of orders. The last 3 days count three times, because they show where things are heading. Ads and organic are kept separate: today ${B.A0.toFixed(1)} + ${B.O0.toFixed(1)} a day.`],
@@ -1177,104 +1180,34 @@ function fcStock(C,P,n1,n2){
   document.querySelectorAll("#fcStock input.stk:not(.tr):not(.trd)").forEach(inp=>inp.addEventListener("change",()=>{const k=inp.dataset.k,i=+inp.dataset.i;FC.stock[k]=FC.stock[k]||[FC.other,0];FC.stock[k][i]=Math.max(0,+inp.value||0);fcSave();forecast();}));
 }
 
-/* Unit economics: per-SKU profitability */
-function fcUnitEcon(C,P,n1,n2){
-  const B=C.B, rows=[...C.stock.values()], today=isoLocal(new Date()), fromXl=!!(INV&&INV.items);
-  const pr=k=>P?P.stock.get(k):null;
-  const same=P&&P.m1===C.m1&&P.m2===C.m2;
-  const w=s=>s?`<div class="dlw">${s}</div>`:"";
+/* Unit economics: per-SKU profitability. One row per SKU in "Riga Unit Economics.xlsx". */
+function fcUnitEcon(C){
+  const ue=UE&&UE.items?UE.items:{}, skus=Object.keys(ue);
+  // typed edits are what-ifs: they last only until the Excel file is saved again
+  const ov=FC.unitEcon&&FC.unitEcon.asOf===(UE&&UE.asOf)?FC.unitEcon.items:{};
+  const getUE=(k,i)=>{const s=ov[k]?.[i]; if(s!=null) return +s; const v=ue[k]?.[i]; return v!=null?+v:0;};
+  // selling price per unit = average supplier price of this SKU's orders in the last 30 days (all its orders if none)
+  const last=d3.max(ALL,r=>r.date), price=new Map(d3.rollups(ALL,v=>{const rv=v.filter(r=>r.date>addD(last,-30));return d3.mean(rv.length?rv:v,r=>r.price);},r=>r.sku.toUpperCase()));
+  // staff cost: ₹10,500 a month ÷ this month's forecast orders (current scenario)
+  const moOrders=C.months[fcScen][C.m1].o, staff=moOrders>0?10500/moOrders:0;
+  // customer return cushion: real customer-return rate from the Meesho file; 5% until any returns show up
+  const ret=ALL.filter(r=>r.stat.includes("RETURN")&&!r.stat.startsWith("RTO")).length, del=ALL.filter(r=>isDel(r.stat)).length;
+  const returnRate=ret?ret/(del+ret):0.05, cushion=returnRate*150;
+  const cell=(k,i,v)=>`<input class="stk uec" type="number" min="0" step="0.01" data-k="${k}" data-i="${i}" value="${+v.toFixed(2)}" aria-label="${k} ${["COGS","Shipping","Packaging","Ad cost"][i]}">`;
 
-  // Get unit economics from Excel (UE) or localStorage override
-  const ueMap = new Map();
-  if (UE && UE.items) {
-    Object.entries(UE.items).forEach(([k,v])=>ueMap.set(k.toUpperCase(), v));
-  }
-  const getUE = (k, i) => {
-    const saved = FC.unitEcon?.[k]?.[i];
-    if (saved !== undefined && saved !== null) return +saved;
-    const v = ueMap.get(k.toUpperCase());
-    return (v && v[i] !== undefined && v[i] !== null) ? +v[i] : 0;
-  };
+  document.getElementById("fcUnitEconN").innerHTML=UE?`Costs from <b>Riga Unit Economics.xlsx</b> (saved ${UE.asOf}). Selling price = average Meesho supplier price per unit, last 30 days. Staff: ₹10,500 ÷ ${Math.round(moOrders)} orders forecast this month (${FC_SCEN[fcScen].label}) = ${inr(staff)}/order. Return cushion: ${(returnRate*100).toFixed(1)}% ${ret?"of delivered orders come back":"(assumed: no customer returns in the Meesho file yet)"} × ₹150. Franchise: 10% of selling price. You can type over a cost to test a what-if; it resets when the Excel is saved again.`:`<b>Riga Unit Economics.xlsx</b> was not found when this page was built.`;
 
-  // Staff cost per order: ₹10,500 salary ÷ forecasted run rate sales of current month
-  // Current month = m1, run rate = endRate (avg of last 7 days of forecast)
-  const endRate = d3.mean(C.S.slice(-7), s => s.n) || 1;
-  const staffPerOrder = endRate > 0 ? 10500 / (endRate * 30) : 0;
+  document.getElementById("fcUnitEcon").innerHTML=`<table><thead><tr><th>SKU</th><th>Product</th><th class="n">Selling price</th><th class="n">COGS</th><th class="n">Shipping &amp; duties</th><th class="n">Packaging</th><th class="n">Ad cost</th><th class="n">Staff / order</th><th class="n">Return cushion</th><th class="n">Franchise (10%)</th><th class="n">Total cost</th><th class="n">Margin / unit</th><th class="n">Margin %</th></tr></thead><tbody>${skus.map(k=>{
+    const p=price.get(k.toUpperCase()), c=[0,1,2,3].map(i=>getUE(k,i)), fr=(p||0)*FR_RATE;
+    const total=c[0]+c[1]+c[2]+c[3]+staff+cushion+fr, m=p?p-total:null;
+    return `<tr><td><b>${k}</b></td><td>${nm(k)}</td><td class="n">${p?inr(p):"no sales"}</td>${c.map((v,i)=>`<td class="n">${cell(k,i,v)}</td>`).join("")}<td class="n">${inr(staff)}</td><td class="n">${inr(cushion)}</td><td class="n">${p?inr(fr):"–"}</td><td class="n"><b>${inr(total)}</b></td>${m==null?`<td class="n">–</td><td class="n">–</td>`:`<td class="n ${m>=0?"good":"bad"}"><b>${inr(m)}</b></td><td class="n ${m>=0?"good":"bad"}"><b>${(m/p*100).toFixed(1)}%</b></td>`}</tr>`;}).join("")}</tbody></table>`;
 
-  // Weighted average return rate (customer returns, not RTO)
-  const totalDelivered = B.delRate * (B.A0 + B.O0) * 30; // approximate monthly delivered
-  const totalReturns = B.lostRate * (B.A0 + B.O0) * 30 * 0.3; // assume ~30% of lost are customer returns vs RTO
-  const returnRate = totalDelivered > 0 ? totalReturns / totalDelivered : 0.05; // fallback 5%
-
-  const cell=(k,v,step)=>`<input class="stk uec" type="number" min="0" step="${step}" data-k="${k}" data-f="${v}" value="${v}" aria-label="${k} ${v}">`;
-
-  document.getElementById("fcUnitEconN").innerHTML = `Scenario: <b>${FC_SCEN[fcScen].label}</b>. Staff cost: ₹10,500 ÷ ${Math.round(endRate*30)} orders/mo = ${inr(staffPerOrder)}/order. Customer return cushion: ~${(returnRate*100).toFixed(1)}% of delivered orders × ₹150. Franchise commission: 10% of selling price. Data from <b>Riga Unit Economics.xlsx</b>. <b>All per-unit costs are editable</b> (saved in browser).`;
-
-  document.getElementById("fcUnitEcon").innerHTML = `
-  <table>
-    <thead>
-      <tr>
-        <th>SKU</th>
-        <th>Product</th>
-        <th class="n">Selling Price</th>
-        <th class="n">COGS</th>
-        <th class="n">Shipping & Duties</th>
-        <th class="n">Packaging</th>
-        <th class="n">Ad Cost</th>
-        <th class="n">Staff/Order</th>
-        <th class="n">Return Cushion</th>
-        <th class="n">Franchise (10%)</th>
-        <th class="n">Total Cost</th>
-        <th class="n">Margin / Unit</th>
-        <th class="n">Margin %</th>
-      </tr>
-    </thead>
-    <tbody>
-    ${rows.map(r=>{
-      const price = B.price.get(r.k) || 0;
-      const cogs = getUE(r.k, 0);
-      const ship = getUE(r.k, 1);
-      const pack = getUE(r.k, 2);
-      const adCost = getUE(r.k, 3);
-      const staff = staffPerOrder;
-      const returnCushion = returnRate * 150;
-      const franchise = price * 0.10;
-      const totalCost = cogs + ship + pack + adCost + staff + returnCushion + franchise;
-      const margin = price - totalCost;
-      const marginPct = price > 0 ? (margin / price) * 100 : 0;
-
-      return `<tr>
-        <td><b>${r.k}</b></td>
-        <td>${nm(r.k)}</td>
-        <td class="n">${inr(price)}</td>
-        <td class="n">${cell(r.k, cogs, "0.01")}</td>
-        <td class="n">${cell(r.k, ship, "0.01")}</td>
-        <td class="n">${cell(r.k, pack, "0.01")}</td>
-        <td class="n">${cell(r.k, adCost, "0.01")}</td>
-        <td class="n">${inr(staff)}</td>
-        <td class="n">${inr(returnCushion)}</td>
-        <td class="n">${inr(franchise)}</td>
-        <td class="n"><b>${inr(totalCost)}</b></td>
-        <td class="n ${margin>=0?"good":"bad"}"><b>${inr(margin)}</b></td>
-        <td class="n ${margin>=0?"good":"bad"}"><b>${marginPct.toFixed(1)}%</b></td>
-      </tr>`;
-    }).join("")}
-    </tbody>
-  </table>`;
-
-  // Event listeners for editable cells
-  document.querySelectorAll("#fcUnitEcon input.uec").forEach(inp=>{
-    inp.addEventListener("change",()=>{
-      const k=inp.dataset.k, v=Math.max(0, +inp.value||0), field=inp.dataset.f;
-      FC.unitEcon = FC.unitEcon || {};
-      FC.unitEcon[k] = FC.unitEcon[k] || [getUE(k,0), getUE(k,1), getUE(k,2), getUE(k,3)];
-      if(field==="0") FC.unitEcon[k][0]=v;
-      else if(field==="1") FC.unitEcon[k][1]=v;
-      else if(field==="2") FC.unitEcon[k][2]=v;
-      else if(field==="3") FC.unitEcon[k][3]=v;
-      fcSave(); forecast();
-    });
-  });
+  document.querySelectorAll("#fcUnitEcon input.uec").forEach(inp=>inp.addEventListener("change",()=>{
+    const k=inp.dataset.k, i=+inp.dataset.i;
+    if(!FC.unitEcon||FC.unitEcon.asOf!==(UE&&UE.asOf)) FC.unitEcon={asOf:UE&&UE.asOf,items:{}};
+    (FC.unitEcon.items[k]=FC.unitEcon.items[k]||[])[i]=Math.max(0,+inp.value||0);
+    fcSave(); forecast();
+  }));
 }
 document.getElementById("fcR").addEventListener("change",e=>{FC.R=Math.max(1,+e.target.value||FC_DEF.R);fcSave();forecast();});
 document.getElementById("fcLead").addEventListener("change",e=>{FC.lead=Math.max(0,+e.target.value||0);fcSave();forecast();});
