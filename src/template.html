@@ -410,6 +410,7 @@ const FROM_DATE = "__FROM__";   /* if set, the page only ever shows orders on/af
 const DEFAULT_LABEL = "__LABEL__";
 const PREV_ROWS = __PREV_ROWS__;   /* the data as it was at the previous Meesho upload, for the forecast "change since last upload" */
 const PREV_LABEL = "__PREV_LABEL__";
+const FC_PRE = __FC_PRE__;       /* franchise page only: orders before FROM_DATE (no IDs, no states), used ONLY so the payout forecast uses full history, same as the main page. Never shown. */
 const INV = __INV__;             /* stock from "Riga Inventory.xlsx": {asOf, items:{SKU:[on hand, in transit, arrival, lead days]}} or null */
 const PREV_INV = __PREV_INV__;   /* the inventory used at the previous upload, for the change numbers */
 const UE = __UE__;               /* unit economics from "Riga Unit Economics.xlsx": {asOf, items:{SKU:[COGS, Shipping, Packaging, AdCost]}} or null */
@@ -498,8 +499,8 @@ const fmtD = d => { const x=new Date(d+"T00:00:00"); return isNaN(x)?d:x.toLocal
 const seq = d3.interpolateRgbBasis(["#f8e9eb","#e3aab3","#c0566a","#9d2236","#5e1422"]);
 const EMPTY = "#f4eef0";
 
-function mapRows(rows){
-  return rows.filter(r=>!FROM_DATE||String(r[0]).slice(0,10)>=FROM_DATE).map(r=>{ const st = STATE_BY[norm(r[3])]; return {date:r[0],src:r[1],stat:(r[2]||"").toUpperCase(),state:st?st[1]:(r[3]||"Unknown"),code:st?st[0]:null,region:st?st[4]:"Other",sku:r[4],cat:catOf(r[4]),price:+r[5]||0,qty:+r[6]||1,val:(+r[5]||0)*(+r[6]||1)}; });
+function mapRows(rows,keepAll){
+  return rows.filter(r=>keepAll||!FROM_DATE||String(r[0]).slice(0,10)>=FROM_DATE).map(r=>{ const st = STATE_BY[norm(r[3])]; return {date:r[0],src:r[1],stat:(r[2]||"").toUpperCase(),state:st?st[1]:(r[3]||"Unknown"),code:st?st[0]:null,region:st?st[4]:"Other",sku:r[4],cat:catOf(r[4]),price:+r[5]||0,qty:+r[6]||1,val:(+r[5]||0)*(+r[6]||1)}; });
 }
 function load(rows,label){
   ALL = mapRows(rows);
@@ -576,8 +577,10 @@ function kpis(rows){
 const FR_START="2026-12-01", FR_RATE=0.10;
 function franchise(){
   const fr=ALL.filter(r=>r.date>=FR_START), sum=v=>d3.sum(v,r=>r.val), R=FR_RATE;
-  const B=fcBase(ALL), runs=Object.fromEntries(Object.keys(FC_SCEN).map(k=>[k,fcRun(B,k)]));
-  const p=B.delRate, mature=ALL.filter(r=>r.date<=addD(B.last,-14)).length>=30;
+  // forecast base = full history (franchise page adds the pre-1-Dec orders it doesn't show), so both pages give the same forecast
+  const pre=FROM_DATE?mapRows(FC_PRE||[],true).filter(r=>r.date<FROM_DATE):[], H=pre.concat(ALL);
+  const B=fcBase(H), runs=Object.fromEntries(Object.keys(FC_SCEN).map(k=>[k,fcRun(B,k)]));
+  const p=B.delRate, mature=H.filter(r=>r.date<=addD(B.last,-14)).length>=30;
   // day-to-day randomness: spread of daily orders over the last 14 days; over N days the total's spread grows with √N
   const sd=d3.deviation(B.hist.slice(-14),h=>h.n)||0, toPay=n=>n*B.avgVal*p*R;
   const months=[]; for(let m=FR_START.slice(0,7);m<=B.end.slice(0,7);m=addD(monthEnd(m+"-01"),1).slice(0,7)) months.push(m);

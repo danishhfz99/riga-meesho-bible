@@ -170,10 +170,20 @@ if ($Dashboard -eq "main") {
 }
 
 $json = To-Json $all
+# franchise page: pre-start orders from the MAIN master (state blanked, no IDs), only for the payout forecast base
+$fcPreJson = "[]"
+if ($Dashboard -eq "franchise") {
+  $mainMaster = Join-Path $srcRepo "private\master.csv"
+  if (Test-Path $mainMaster) {
+    $pre = @(Import-Csv $mainMaster | Where-Object { $_.date -lt $cfg.from } | ForEach-Object { $_.state = ""; $_ })
+    if ($pre.Count) { $fcPreJson = To-Json $pre }
+    Write-Output "FORECAST_BASE: $($pre.Count) pre-$($cfg.from) orders from main master"
+  } else { Write-Output "FORECAST_BASE_MISSING: main master not found, forecast uses December only" }
+}
 $from =& $fmt $all[0].date; $to = & $fmt $all[-1].date
 $label = "Data: Meesho orders · $from – $to · updated $((Get-Date).ToString('d MMM yyyy, h:mm tt'))"
 $tpl = [IO.File]::ReadAllText((Join-Path $srcRepo "src\template.html"))
-$html = $tpl.Replace("__PREV_INV__", $prevInvJson).Replace("__INV__", $invJson).Replace("__PREV_UE__", $prevUeJson).Replace("__UE__", $ueJson).Replace("__PREV_ROWS__", $prevJson).Replace("__PREV_LABEL__", $prevLabel).Replace("__ROWS__", $json).Replace("__LABEL__", $label).Replace("__FROM__", $cfg.from).Replace("__EYEBROW__", $cfg.eyebrow).Replace("__DOCTITLE__", $cfg.title)
+$html = $tpl.Replace("__PREV_INV__", $prevInvJson).Replace("__INV__", $invJson).Replace("__PREV_UE__", $prevUeJson).Replace("__UE__", $ueJson).Replace("__PREV_ROWS__", $prevJson).Replace("__PREV_LABEL__", $prevLabel).Replace("__FC_PRE__", $fcPreJson).Replace("__ROWS__", $json).Replace("__LABEL__", $label).Replace("__FROM__", $cfg.from).Replace("__EYEBROW__", $cfg.eyebrow).Replace("__DOCTITLE__", $cfg.title)
 [IO.File]::WriteAllText((Join-Path $repo "index.html"), $html, (New-Object Text.UTF8Encoding $false))
 
 # summary for Claude to explain
