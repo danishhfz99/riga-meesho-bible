@@ -426,7 +426,8 @@ const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 })();
 function setMonth(txt){
   const m=document.getElementById("month"); m.innerHTML="";
-  [...txt].forEach((c,j)=>{const s=document.createElement("span");s.className="ch";s.textContent=c===" "?" ":c;s.style.animationDelay=(1.2+j*0.08)+"s";m.appendChild(s);});
+  let j=0; txt.split(" ").forEach((w,i)=>{if(i)m.append(" ");const wd=document.createElement("span");wd.style.whiteSpace="nowrap";m.appendChild(wd); // whole words only, so phones never split "December"
+    [...w].forEach(c=>{const s=document.createElement("span");s.className="ch";s.textContent=c;s.style.animationDelay=(1.2+(j++)*0.08)+"s";wd.appendChild(s);});j++;});
   document.getElementById("monthWrap").setAttribute("aria-label",txt);
   document.getElementById("sealTxt").textContent=`RIGA · MEESHO · SNAPSHOT · ${txt.toUpperCase()} · `;
 }
