@@ -212,6 +212,7 @@ tr.sel td{background:var(--pale)}
 <div class="sec reveal"><span class="num">00</span><h3>Franchise <span class="serif">earnings</span></h3><span class="lineg"></span></div>
 <div class="card c12 reveal" style="background:var(--card2)">
   <div class="kpis fck" id="fe" style="margin-bottom:6px"></div>
+  <div id="feT" style="overflow-x:auto;margin-top:10px"></div>
   <p class="fcnote" id="feN"></p>
 </div>
 
@@ -570,19 +571,33 @@ function kpis(rows){
   el.each(function(d,i){const n=this;if(!n.classList.contains("in"))setTimeout(()=>n.classList.add("in"),300+i*110);});
 }
 
-/* Franchise payout: 10% of the value of delivered orders placed on/after 1 Dec 2026. Ignores the filters. */
+/* Franchise payout: 10% of the value of delivered orders placed on/after 1 Dec 2026, counted by order month. Ignores the filters.
+   Month payout = delivered (earned) + on the way × delivery chance + forecast orders for the days left × value/order × delivery chance. */
 const FR_START="2026-12-01", FR_RATE=0.10;
 function franchise(){
-  const fr=ALL.filter(r=>r.date>=FR_START), sum=v=>d3.sum(v,r=>r.val);
-  const del=fr.filter(r=>isDel(r.stat)), lost=fr.filter(r=>LOST(r.stat)), open=fr.filter(r=>!isDel(r.stat)&&!LOST(r.stat));
-  const fin=ALL.filter(r=>isDel(r.stat)||LOST(r.stat)), dr=fin.length?fin.filter(r=>isDel(r.stat)).length/fin.length:0; // share of finished orders that got delivered
-  const earned=sum(del)*FR_RATE, coming=sum(open)*dr*FR_RATE;
-  const k=[["Earned so far",inr(earned),`10% of ${inr(sum(del))} · ${del.length} delivered orders`],
-    ["Still on the way",inr(coming),`${open.length} orders not delivered yet · ~${pct(dr)} usually deliver`],
-    ["Expected total",inr(earned+coming),`earned + expected from orders on the way`],
-    ["Not paid (lost)",inr(sum(lost)*FR_RATE),`${lost.length} cancelled or RTO orders`]];
+  const fr=ALL.filter(r=>r.date>=FR_START), sum=v=>d3.sum(v,r=>r.val), R=FR_RATE;
+  const B=fcBase(ALL), runs=Object.fromEntries(Object.keys(FC_SCEN).map(k=>[k,fcRun(B,k)]));
+  const p=B.delRate, mature=ALL.filter(r=>r.date<=addD(B.last,-14)).length>=30;
+  // day-to-day randomness: spread of daily orders over the last 14 days; over N days the total's spread grows with √N
+  const sd=d3.deviation(B.hist.slice(-14),h=>h.n)||0, toPay=n=>n*B.avgVal*p*R;
+  const months=[]; for(let m=FR_START.slice(0,7);m<=B.end.slice(0,7);m=addD(monthEnd(m+"-01"),1).slice(0,7)) months.push(m);
+  const rows=months.map(m=>{
+    const o=fr.filter(r=>r.date.startsWith(m)), del=o.filter(r=>isDel(r.stat)), open=o.filter(r=>!isDel(r.stat)&&!LOST(r.stat));
+    const futO=k=>d3.sum(runs[k].filter(x=>x.d.startsWith(m)),x=>x.n), days=runs.expected.filter(x=>x.d.startsWith(m)).length;
+    const earned=sum(del)*R, pipe=sum(open)*p*R, band=1.28*toPay(sd*Math.sqrt(days)); // 1.28 = 80% band
+    return {m,del,open,days,futO:futO("expected"),earned,pipe,fut:toPay(futO("expected")),exp:earned+pipe+toPay(futO("expected")),
+      lo:earned+pipe+Math.max(0,toPay(futO("cautious"))-band),hi:earned+pipe+toPay(futO("strong"))+band};
+  });
+  console.assert(rows.every(x=>x.lo<=x.exp+.5&&x.exp<=x.hi+.5),"franchise: range must contain the expected payout");
+  const paid=fr.filter(r=>isDel(r.stat)), lost=fr.filter(r=>LOST(r.stat)), cur=rows.find(x=>x.m===B.last.slice(0,7))||rows[0], nxt=rows[rows.length-1];
+  const k=[["Earned so far",inr(sum(paid)*R),`10% of ${inr(sum(paid))} · ${paid.length} delivered orders`],
+    [`${mName(cur.m)} payout · forecast`,inr(cur.exp),`likely ${inr(cur.lo)} – ${inr(cur.hi)}`],
+    [`${mName(nxt.m)} payout · forecast`,inr(nxt.exp),`likely ${inr(nxt.lo)} – ${inr(nxt.hi)}`],
+    ["Not paid (lost)",inr(sum(lost)*R),`${lost.length} cancelled or RTO orders`]];
   document.getElementById("fe").innerHTML=k.map(d=>`<div class="kpi in"><div class="l">${d[0]}</div><div class="v">${d[1]}</div><div class="n">${d[2]}</div></div>`).join("");
-  document.getElementById("feN").innerHTML=`Orders placed from <b>1 Dec 2026</b> only. The franchise gets <b>10%</b> of the value of each <b>delivered</b> order (supplier price in the Meesho file, times quantity). Cancelled and RTO orders pay nothing. "Still on the way" counts only the share that usually gets delivered.`;
+  const s=t=>`<div style="font-size:12px;color:var(--mute);font-weight:400">${t}</div>`, n=v=>Math.round(v).toLocaleString("en-IN");
+  document.getElementById("feT").innerHTML=`<table><thead><tr><th>Order month</th><th class="n">Delivered (paid)</th><th class="n">On the way</th><th class="n">Yet to be ordered</th><th class="n">Expected payout</th><th class="n">Likely range</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${mName(x.m)}</b></td><td class="n">${inr(x.earned)}${s(`${x.del.length} orders`)}</td><td class="n">${inr(x.pipe)}${s(`${x.open.length} orders × ${pct(p)}`)}</td><td class="n">${x.days?inr(x.fut)+s(`~${n(x.futO)} orders in ${x.days} days`):"–"}</td><td class="n"><b>${inr(x.exp)}</b></td><td class="n">${inr(x.lo)} – ${inr(x.hi)}</td></tr>`).join("")}</tbody></table>`;
+  document.getElementById("feN").innerHTML=`<b>How it is worked out.</b> The franchise gets <b>10%</b> of the supplier value of every order that gets <b>delivered</b>, counted in the month the order was placed (from 1 Dec 2026). <b>Delivered</b> is already earned. <b>On the way</b> counts their value × ${pct(p)}, ${mature?"the share of orders at least 2 weeks old that ended up delivered":"a standard rate until enough orders are 2 weeks old"}; cancelled and RTO orders pay nothing. <b>Yet to be ordered</b> uses the sales forecast for the days left (Expected case; about ${n(B.A0+B.O0)} orders a day now) × ${inr(B.avgVal)} per order × ${pct(p)}. <b>Likely range</b> runs from the Cautious to the Strong forecast, widened for normal day-to-day ups and downs (±${n(sd)} orders a day); about 8 months in 10 should land inside it. Money for orders placed in the last week of a month comes the month after, once they are delivered.`;
 }
 
 /* tile map */
@@ -1184,9 +1199,9 @@ function fcStock(C,P,n1,n2){
 /* Unit economics: per-SKU profitability. One row per SKU in "Riga Unit Economics.xlsx". */
 function fcUnitEcon(C){
   const ue=UE&&UE.items?UE.items:{}, skus=Object.keys(ue);
-  // typed edits are what-ifs: they last only until the Excel file is saved again
+  // only ad cost (index 3) can be typed over, as a what-if that lasts until the Excel is saved again; COGS, shipping and packaging come only from the Excel
   const ov=FC.unitEcon&&FC.unitEcon.asOf===(UE&&UE.asOf)?FC.unitEcon.items:{};
-  const getUE=(k,i)=>{const s=ov[k]?.[i]; if(s!=null) return +s; const v=ue[k]?.[i]; return v!=null?+v:0;};
+  const getUE=(k,i)=>{const s=i===3?ov[k]?.[3]:null; if(s!=null) return +s; const v=ue[k]?.[i]; return v!=null?+v:0;};
   // selling price per unit = average supplier price of this SKU's orders in the last 30 days (all its orders if none)
   const last=d3.max(ALL,r=>r.date), price=new Map(d3.rollups(ALL,v=>{const rv=v.filter(r=>r.date>addD(last,-30));return d3.mean(rv.length?rv:v,r=>r.price);},r=>r.sku.toUpperCase()));
   // staff cost: ₹10,500 a month ÷ this month's forecast orders (current scenario)
@@ -1194,19 +1209,27 @@ function fcUnitEcon(C){
   // customer return cushion: real customer-return rate from the Meesho file; 5% until any returns show up
   const ret=ALL.filter(r=>r.stat.includes("RETURN")&&!r.stat.startsWith("RTO")).length, del=ALL.filter(r=>isDel(r.stat)).length;
   const returnRate=ret?ret/(del+ret):0.05, cushion=returnRate*150;
-  const cell=(k,i,v)=>`<input class="stk uec" type="number" min="0" step="0.01" data-k="${k}" data-i="${i}" value="${+v.toFixed(2)}" aria-label="${k} ${["COGS","Shipping","Packaging","Ad cost"][i]}">`;
-
-  document.getElementById("fcUnitEconN").innerHTML=UE?`Costs from <b>Riga Unit Economics.xlsx</b> (saved ${UE.asOf}). Selling price = average Meesho supplier price per unit, last 30 days. Staff: ₹10,500 ÷ ${Math.round(moOrders)} orders forecast this month (${FC_SCEN[fcScen].label}) = ${inr(staff)}/order. Return cushion: ${(returnRate*100).toFixed(1)}% ${ret?"of delivered orders come back":"(assumed: no customer returns in the Meesho file yet)"} × ₹150. Franchise: 10% of selling price. You can type over a cost to test a what-if; it resets when the Excel is saved again.`:`<b>Riga Unit Economics.xlsx</b> was not found when this page was built.`;
-
-  document.getElementById("fcUnitEcon").innerHTML=`<table><thead><tr><th>SKU</th><th>Product</th><th class="n">Selling price</th><th class="n">COGS</th><th class="n">Shipping &amp; duties</th><th class="n">Packaging</th><th class="n">Ad cost</th><th class="n">Staff / order</th><th class="n">Return cushion</th><th class="n">Franchise (10%)</th><th class="n">Total cost</th><th class="n">Margin / unit</th><th class="n">Margin %</th></tr></thead><tbody>${skus.map(k=>{
+  const cell=(k,v)=>`<input class="stk uec" type="number" min="0" step="0.01" data-k="${k}" value="${+v.toFixed(2)}" aria-label="${k} ad cost">`;
+  const rs=v=>"₹"+(+v.toFixed(2)).toLocaleString("en-IN");
+  // revenue and profit/loss: delivered orders in the Meesho file; costs per delivered unit; franchise 10% only on orders from 1 Dec
+  const delBy=d3.group(ALL.filter(r=>isDel(r.stat)),r=>r.sku.toUpperCase()), from=new Date(d3.min(ALL,r=>r.date)+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+  const miss=[...new Set(ALL.map(r=>r.sku.toUpperCase()))].filter(s=>!skus.some(k=>k.toUpperCase()===s));
+  const R=skus.map(k=>{
     const p=price.get(k.toUpperCase()), c=[0,1,2,3].map(i=>getUE(k,i)), fr=(p||0)*FR_RATE;
     const total=c[0]+c[1]+c[2]+c[3]+staff+cushion+fr, m=p?p-total:null;
-    return `<tr><td><b>${k}</b></td><td>${nm(k)}</td><td class="n">${p?inr(p):"no sales"}</td>${c.map((v,i)=>`<td class="n">${cell(k,i,v)}</td>`).join("")}<td class="n">${inr(staff)}</td><td class="n">${inr(cushion)}</td><td class="n">${p?inr(fr):"–"}</td><td class="n"><b>${inr(total)}</b></td>${m==null?`<td class="n">–</td><td class="n">–</td>`:`<td class="n ${m>=0?"good":"bad"}"><b>${inr(m)}</b></td><td class="n ${m>=0?"good":"bad"}"><b>${(m/p*100).toFixed(1)}%</b></td>`}</tr>`;}).join("")}</tbody></table>`;
+    const d=delBy.get(k.toUpperCase())||[], units=d3.sum(d,r=>r.qty), rev=d3.sum(d,r=>r.val);
+    const pl=rev-units*(c[0]+c[1]+c[2]+c[3]+staff+cushion)-d3.sum(d.filter(r=>r.date>=FR_START),r=>r.val)*FR_RATE;
+    return {rev,pl,units,html:`<tr><td><b>${k}</b></td><td>${nm(k)}</td><td class="n">${p?inr(p):"no sales"}</td>${c.map((v,i)=>`<td class="n">${i===3?cell(k,v):rs(v)}</td>`).join("")}<td class="n">${inr(staff)}</td><td class="n">${inr(cushion)}</td><td class="n">${p?inr(fr):"–"}</td><td class="n"><b>${inr(total)}</b></td>${m==null?`<td class="n">–</td><td class="n">–</td>`:`<td class="n ${m>=0?"good":"bad"}"><b>${inr(m)}</b></td><td class="n ${m>=0?"good":"bad"}"><b>${(m/p*100).toFixed(1)}%</b></td>`}${units?`<td class="n">${inr(rev)}<div style="font-size:12px;color:var(--mute)">${units} delivered</div></td><td class="n ${pl>=0?"good":"bad"}"><b>${inr(pl)}</b></td>`:`<td class="n">–</td><td class="n">–</td>`}</tr>`};});
+  const tRev=d3.sum(R,x=>x.rev), tPL=d3.sum(R,x=>x.pl);
+
+  document.getElementById("fcUnitEconN").innerHTML=UE?`Costs from <b>Riga Unit Economics.xlsx</b> (saved ${UE.asOf}). Selling price = average Meesho supplier price per unit, last 30 days. Staff: ₹10,500 ÷ ${Math.round(moOrders)} orders forecast this month (${FC_SCEN[fcScen].label}) = ${inr(staff)}/order. Return cushion: ${(returnRate*100).toFixed(1)}% ${ret?"of delivered orders come back":"(assumed: no customer returns in the Meesho file yet)"} × ₹150. Franchise: 10% of selling price. Revenue and profit/loss: orders delivered since ${from}, with the costs above for each delivered unit (franchise only on orders from 1 Dec). Only <b>ad cost</b> can be typed over here, to test a what-if; it resets when the Excel is saved again. COGS, shipping and packaging change only in the Excel.${miss.length?` Not in the Excel yet, so not shown: ${miss.join(", ")}.`:""}`:`<b>Riga Unit Economics.xlsx</b> was not found when this page was built.`;
+
+  document.getElementById("fcUnitEcon").innerHTML=`<table><thead><tr><th>SKU</th><th>Product</th><th class="n">Selling price</th><th class="n">COGS</th><th class="n">Shipping &amp; duties</th><th class="n">Packaging</th><th class="n">Ad cost</th><th class="n">Staff / order</th><th class="n">Return cushion</th><th class="n">Franchise (10%)</th><th class="n">Total cost</th><th class="n">Margin / unit</th><th class="n">Margin %</th><th class="n">Revenue</th><th class="n">Profit / loss</th></tr></thead><tbody>${R.map(x=>x.html).join("")}<tr><td colspan="13"><b>Total</b></td><td class="n"><b>${inr(tRev)}</b></td><td class="n ${tPL>=0?"good":"bad"}"><b>${inr(tPL)}</b></td></tr></tbody></table>`;
 
   document.querySelectorAll("#fcUnitEcon input.uec").forEach(inp=>inp.addEventListener("change",()=>{
-    const k=inp.dataset.k, i=+inp.dataset.i;
+    const k=inp.dataset.k;
     if(!FC.unitEcon||FC.unitEcon.asOf!==(UE&&UE.asOf)) FC.unitEcon={asOf:UE&&UE.asOf,items:{}};
-    (FC.unitEcon.items[k]=FC.unitEcon.items[k]||[])[i]=Math.max(0,+inp.value||0);
+    (FC.unitEcon.items[k]=FC.unitEcon.items[k]||[])[3]=Math.max(0,+inp.value||0);
     fcSave(); forecast();
   }));
 }
