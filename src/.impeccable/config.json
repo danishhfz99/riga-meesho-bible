@@ -1,0 +1,71 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "C:/Users/danis/riga-meesho-analysis/src/template.html"
+        ],
+        "createdAt": "2026-12-09T19:16:00.083Z",
+        "reason": "user confirmed: Danish reviewed the cleaned-up design on 10 Dec 2026 and asked to restore the original Riga dashboard look"
+      },
+      {
+        "rule": "hero-eyebrow-chip",
+        "value": "*",
+        "files": [
+          "C:/Users/danis/riga-meesho-analysis/src/template.html"
+        ],
+        "createdAt": "2026-12-09T19:16:00.270Z",
+        "reason": "user confirmed: Danish reviewed the cleaned-up design on 10 Dec 2026 and asked to restore the original Riga dashboard look"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "C:/Users/danis/riga-meesho-analysis/src/template.html"
+        ],
+        "createdAt": "2026-12-09T19:16:00.454Z",
+        "reason": "user confirmed: Danish reviewed the cleaned-up design on 10 Dec 2026 and asked to restore the original Riga dashboard look"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "C:/Users/danis/riga-meesho-analysis/src/template.html"
+        ],
+        "createdAt": "2026-12-09T19:16:00.646Z",
+        "reason": "user confirmed: Danish reviewed the cleaned-up design on 10 Dec 2026 and asked to restore the original Riga dashboard look"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "C:/Users/danis/riga-meesho-analysis/src/template.html"
+        ],
+        "createdAt": "2026-12-09T19:16:00.836Z",
+        "reason": "user confirmed: Danish reviewed the cleaned-up design on 10 Dec 2026 and asked to restore the original Riga dashboard look"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "C:/Users/danis/riga-meesho-analysis/src/template.html"
+        ],
+        "createdAt": "2026-12-09T19:16:01.038Z",
+        "reason": "user confirmed: Danish reviewed the cleaned-up design on 10 Dec 2026 and asked to restore the original Riga dashboard look"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "C:/Users/danis/riga-meesho-analysis/src/template.html"
+        ],
+        "createdAt": "2026-12-09T19:16:01.227Z",
+        "reason": "user confirmed: Danish reviewed the cleaned-up design on 10 Dec 2026 and asked to restore the original Riga dashboard look"
+      }
+    ]
+  }
+}
